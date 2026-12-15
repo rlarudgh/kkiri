@@ -1,0 +1,11 @@
+services:
+  postgres:
+    image: postgres:17
+    environment: { POSTGRES_USER: kkiri, POSTGRES_PASSWORD: kkiri, POSTGRES_DB: kkiri }
+    ports: ['5432:5432']
+    volumes: [pg:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+    command: ['redis-server', '--maxmemory-policy', 'noeviction']
+    ports: ['6379:6379']
+volumes: { pg: {} }
