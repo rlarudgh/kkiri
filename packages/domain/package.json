@@ -1,0 +1,23 @@
+{
+  "name": "@kkiri/domain",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@kkiri/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@kkiri/config": "workspace:*",
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "@vitest/coverage-v8": "4.1.12"
+  }
+}
