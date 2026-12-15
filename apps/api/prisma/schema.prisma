@@ -1,0 +1,289 @@
+// kkiri database schema. Design notes: docs/04-data-model.md
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StudyMode {
+  online
+  offline
+  hybrid
+}
+
+enum StudyStatus {
+  recruiting
+  active
+  archived
+}
+
+enum MemberRole {
+  owner
+  member
+}
+
+enum MemberStatus {
+  pending
+  approved
+  rejected
+  left
+}
+
+enum CheckInMethod {
+  button
+  qr
+}
+
+enum Platform {
+  ios
+  android
+}
+
+enum AiProvider {
+  anthropic
+  openai
+}
+
+enum CredentialStatus {
+  active
+  invalid
+}
+
+model User {
+  id                String      @id @default(cuid())
+  githubId          BigInt      @unique
+  username          String      @unique
+  displayName       String?
+  avatarUrl         String?
+  timezone          String      @default("Asia/Seoul")
+  aiDefaultProvider AiProvider?
+  aiDailyLimit      Int         @default(30)
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
+
+  memberships   Membership[]
+  checkIns      CheckIn[]
+  goals         Goal[]
+  retros        Retro[]
+  activities    DailyActivity[]
+  streak        UserStreak?
+  pushTokens    PushToken[]
+  aiCredentials UserAiCredential[]
+  aiUsages      AiUsage[]
+}
+
+model Study {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  title       String      @db.VarChar(80)
+  description String      @db.VarChar(5000)
+  tags        String[]
+  mode        StudyMode
+  region      String?     @db.VarChar(40)
+  capacity    Int
+  status      StudyStatus @default(recruiting)
+  timezone    String      @default("Asia/Seoul")
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+
+  memberships Membership[]
+  sessions    StudySession[]
+  recurrences Recurrence[]
+  invites     Invite[]
+  slugHistory StudySlugHistory[]
+
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([tags], type: Gin)
+}
+
+model StudySlugHistory {
+  slug    String @id
+  studyId String
+  study   Study  @relation(fields: [studyId], references: [id], onDelete: Cascade)
+}
+
+model Membership {
+  id             String       @id @default(cuid())
+  userId         String
+  studyId        String
+  role           MemberRole   @default(member)
+  status         MemberStatus @default(pending)
+  appliedMessage String?      @db.VarChar(500)
+  decidedAt      DateTime?    @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  study Study @relation(fields: [studyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, studyId])
+  @@index([studyId, status])
+}
+
+model Invite {
+  code      String    @id
+  studyId   String
+  expiresAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  study Study @relation(fields: [studyId], references: [id], onDelete: Cascade)
+}
+
+/// Weekly rule; concrete StudySession rows are materialized 8 weeks ahead.
+model Recurrence {
+  id          String    @id @default(cuid())
+  studyId     String
+  weekdays    Int[]
+  startTime   String
+  durationMin Int
+  startsOn    DateTime  @db.Date
+  until       DateTime? @db.Date
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  study    Study          @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  sessions StudySession[]
+}
+
+model StudySession {
+  id           String    @id @default(cuid())
+  studyId      String
+  recurrenceId String?
+  startsAt     DateTime  @db.Timestamptz(3)
+  endsAt       DateTime  @db.Timestamptz(3)
+  canceledAt   DateTime? @db.Timestamptz(3)
+  /// Incremented on every goal change; source of Goal.version.
+  goalVersion  Int       @default(0)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  study      Study       @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  recurrence Recurrence? @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
+  checkIns   CheckIn[]
+  goals      Goal[]
+  retros     Retro[]
+
+  @@unique([recurrenceId, startsAt])
+  @@index([studyId, startsAt])
+  @@index([startsAt])
+}
+
+model CheckIn {
+  sessionId String
+  userId    String
+  method    CheckInMethod
+  checkedAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  session StudySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@index([userId, checkedAt])
+}
+
+model Goal {
+  id        String    @id @default(cuid())
+  sessionId String
+  userId    String
+  content   String    @db.VarChar(200)
+  position  Int
+  doneAt    DateTime? @db.Timestamptz(3)
+  version   Int
+  /// Tombstone so delta sync can report deletions.
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  session StudySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, version])
+  @@index([sessionId, userId, position])
+}
+
+model Retro {
+  sessionId String
+  userId    String
+  content   String   @db.VarChar(5000)
+  aiDraft   String?  @db.VarChar(5000)
+  draftKind String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  session StudySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+}
+
+model DailyActivity {
+  userId String
+  date   DateTime @db.Date
+  count  Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
+}
+
+model UserStreak {
+  userId         String    @id
+  current        Int       @default(0)
+  longest        Int       @default(0)
+  lastActiveDate DateTime? @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushToken {
+  token      String   @id
+  userId     String
+  platform   Platform
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// User's own LLM API key, envelope-encrypted. Plaintext is never stored (docs/10-ai-retro.md).
+model UserAiCredential {
+  id               String           @id @default(cuid())
+  userId           String
+  provider         AiProvider
+  model            String
+  encryptedKey     Bytes
+  keyIv            Bytes
+  keyAuthTag       Bytes
+  wrappedDataKey   Bytes
+  masterKeyVersion Int
+  keyLast4         String           @db.VarChar(4)
+  status           CredentialStatus @default(active)
+  lastValidatedAt  DateTime         @db.Timestamptz(3)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+}
+
+model AiUsage {
+  id           String     @id @default(cuid())
+  userId       String
+  sessionId    String
+  provider     AiProvider
+  model        String
+  inputTokens  Int?
+  outputTokens Int?
+  latencyMs    Int
+  outcome      String
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
