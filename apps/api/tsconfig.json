@@ -1,0 +1,11 @@
+{
+  "extends": "@kkiri/config/tsconfig/base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "useDefineForClassFields": false,
+    "strictPropertyInitialization": false
+  },
+  "include": ["src", "test", "prisma", "prisma.config.ts", "tsup.config.ts", "vitest.config.mts"]
+}
