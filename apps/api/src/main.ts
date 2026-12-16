@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { configureApp } from './bootstrap';
-import { LOGGER, PinoNestLogger } from './infra/logger';
+import { LOGGER, PinoNestLogger } from './shared/infrastructure/logger';
 
 async function main() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

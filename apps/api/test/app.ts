@@ -5,9 +5,9 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
-import { CLOCK, type Clock } from '../src/infra/clock';
-import { PrismaService } from '../src/infra/prisma.service';
-import { RedisService } from '../src/infra/redis';
+import { CLOCK, type Clock } from '../src/shared/domain/clock';
+import { PrismaService } from '../src/shared/infrastructure/prisma.service';
+import { RedisService } from '../src/shared/infrastructure/redis.service';
 
 /** Controllable clock for check-in windows and streaks. */
 export class FakeClock implements Clock {

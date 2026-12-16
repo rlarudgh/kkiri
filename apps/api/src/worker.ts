@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { LOGGER, PinoNestLogger } from './infra/logger';
-import { WorkerModule } from './jobs/worker.module';
+import { LOGGER, PinoNestLogger } from './shared/infrastructure/logger';
+import { WorkerModule } from './worker/worker.module';
 
 async function main() {
   const app = await NestFactory.createApplicationContext(WorkerModule, { bufferLogs: true });

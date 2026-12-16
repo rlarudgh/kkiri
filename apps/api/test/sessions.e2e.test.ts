@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { QrService } from '../src/sessions/qr.service';
+import { SessionMaintenance } from '../src/modules/session';
+import { QrTokens } from '../src/modules/session/application/ports/qr-tokens';
 import { createTestApp, type TestApp } from './app';
 import { addGoal, sessionFixture } from './fixtures';
 
@@ -177,7 +178,7 @@ describe('check-in', () => {
       .set(member.auth)
       .send({ method: 'qr', token: qr.body.token })
       .expect(201);
-    const svc = t.app.get(QrService);
+    const svc = t.app.get(QrTokens);
     expect(svc.verify(session.id, qr.body.token, new Date(t.clock.now().getTime() + 60_000))).toBe(
       false,
     );
@@ -318,10 +319,9 @@ describe('goal board', () => {
     const { member, session } = await sessionFixture(t);
     const g = await addGoal(t, member.auth, session.id, 'temp');
     await t.http().delete(`/v1/goals/${g.change.goal.id}`).set(member.auth).expect(200);
-    const { GoalsService } = await import('../src/sessions/goals.service');
-    const goals = t.app.get(GoalsService);
-    expect(await goals.purgeTombstones()).toBe(0);
+    const maintenance = t.app.get(SessionMaintenance);
+    expect(await maintenance.purgeGoalTombstones()).toBe(0);
     t.clock.set('2026-12-23T00:00:00.000Z');
-    expect(await goals.purgeTombstones()).toBe(1);
+    expect(await maintenance.purgeGoalTombstones()).toBe(1);
   });
 });

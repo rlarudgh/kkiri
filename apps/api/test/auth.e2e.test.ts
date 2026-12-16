@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthService } from '../src/auth/auth.service';
-import { GithubClient } from '../src/auth/github.client';
+import { AuthService } from '../src/modules/identity/application/auth.service';
+import { GithubOAuth } from '../src/modules/identity/application/ports/github-oauth';
 import { createTestApp, type TestApp } from './app';
 
 let t: TestApp;
@@ -86,7 +86,7 @@ describe('GitHub OAuth', () => {
   });
 
   it('completes the web callback once, then rejects replay', async () => {
-    vi.spyOn(t.app.get(GithubClient), 'fetchProfile').mockResolvedValue({
+    vi.spyOn(t.app.get(GithubOAuth), 'fetchProfile').mockResolvedValue({
       id: 42,
       login: 'octo',
       name: 'Octo Cat',
@@ -102,7 +102,7 @@ describe('GitHub OAuth', () => {
   });
 
   it('hands mobile a one-time code verified with PKCE', async () => {
-    vi.spyOn(t.app.get(GithubClient), 'fetchProfile').mockResolvedValue({
+    vi.spyOn(t.app.get(GithubOAuth), 'fetchProfile').mockResolvedValue({
       id: 7,
       login: 'mob',
       name: null,

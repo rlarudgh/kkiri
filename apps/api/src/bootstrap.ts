@@ -2,8 +2,8 @@ import type { INestApplication } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import type { Express } from 'express';
 import helmet from 'helmet';
-import { ENV, type Env } from './config/env';
-import { RedisIoAdapter } from './infra/redis-io.adapter';
+import { ENV, type Env } from './shared/config/env';
+import { RedisIoAdapter } from './shared/infrastructure/redis-io.adapter';
 
 /** Shared HTTP/socket setup for main.ts and integration tests. */
 export function configureApp(app: INestApplication): Env {
