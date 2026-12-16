@@ -1,8 +1,8 @@
-import type { INestApplicationContext } from "@nestjs/common";
-import { IoAdapter } from "@nestjs/platform-socket.io";
-import { createAdapter } from "@socket.io/redis-adapter";
-import { Redis } from "ioredis";
-import type { Server, ServerOptions } from "socket.io";
+import type { INestApplicationContext } from '@nestjs/common';
+import { IoAdapter } from '@nestjs/platform-socket.io';
+import { createAdapter } from '@socket.io/redis-adapter';
+import { Redis } from 'ioredis';
+import type { Server, ServerOptions } from 'socket.io';
 
 /** Socket.IO adapter backed by Redis pub/sub so rooms span every API instance. */
 export class RedisIoAdapter extends IoAdapter {
@@ -20,7 +20,7 @@ export class RedisIoAdapter extends IoAdapter {
   override createIOServer(port: number, options?: ServerOptions): Server {
     const server = super.createIOServer(port, {
       ...options,
-      transports: ["websocket"],
+      transports: ['websocket'],
       cors: { origin: [this.webOrigin], credentials: true },
       pingInterval: 25_000,
       pingTimeout: 20_000,

@@ -1,17 +1,17 @@
-import "reflect-metadata";
-import type { INestApplication } from "@nestjs/common";
-import { Test } from "@nestjs/testing";
-import request from "supertest";
-import type { App } from "supertest/types";
-import { AppModule } from "../src/app.module";
-import { configureApp } from "../src/bootstrap";
-import { CLOCK, type Clock } from "../src/infra/clock";
-import { PrismaService } from "../src/infra/prisma.service";
-import { RedisService } from "../src/infra/redis";
+import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/bootstrap';
+import { CLOCK, type Clock } from '../src/infra/clock';
+import { PrismaService } from '../src/infra/prisma.service';
+import { RedisService } from '../src/infra/redis';
 
 /** Controllable clock for check-in windows and streaks. */
 export class FakeClock implements Clock {
-  constructor(private current = new Date("2026-12-15T11:00:00.000Z")) {}
+  constructor(private current = new Date('2026-12-15T11:00:00.000Z')) {}
   now(): Date {
     return new Date(this.current);
   }
@@ -24,21 +24,21 @@ export class FakeClock implements Clock {
 }
 
 const TABLES = [
-  "AiUsage",
-  "UserAiCredential",
-  "PushToken",
-  "UserStreak",
-  "DailyActivity",
-  "Retro",
-  "Goal",
-  "CheckIn",
-  "StudySession",
-  "Recurrence",
-  "Invite",
-  "Membership",
-  "StudySlugHistory",
-  "Study",
-  "User",
+  'AiUsage',
+  'UserAiCredential',
+  'PushToken',
+  'UserStreak',
+  'DailyActivity',
+  'Retro',
+  'Goal',
+  'CheckIn',
+  'StudySession',
+  'Recurrence',
+  'Invite',
+  'Membership',
+  'StudySlugHistory',
+  'Study',
+  'User',
 ];
 
 export interface TestApp {
@@ -48,7 +48,9 @@ export interface TestApp {
   redis: RedisService;
   clock: FakeClock;
   /** Logs in (creating the user if needed) and returns a bearer token. */
-  login: (username: string) => Promise<{ token: string; userId: string; auth: { authorization: string } }>;
+  login: (
+    username: string,
+  ) => Promise<{ token: string; userId: string; auth: { authorization: string } }>;
   reset: () => Promise<void>;
   close: () => Promise<void>;
 }
@@ -76,17 +78,17 @@ export async function createTestApp(): Promise<TestApp> {
     clock,
     login: async (username) => {
       const res = await http()
-        .post("/v1/auth/dev-login")
-        .set("x-kkiri-client", "server")
+        .post('/v1/auth/dev-login')
+        .set('x-kkiri-client', 'server')
         .send({ username })
         .expect(200);
       const { token, userId } = res.body as { token: string; userId: string };
       return { token, userId, auth: { authorization: `Bearer ${token}` } };
     },
     reset: async () => {
-      await prisma.$executeRawUnsafe(`TRUNCATE ${TABLES.map((t) => `"${t}"`).join(", ")} CASCADE`);
+      await prisma.$executeRawUnsafe(`TRUNCATE ${TABLES.map((t) => `"${t}"`).join(', ')} CASCADE`);
       await redis.flushdb();
-      clock.set("2026-12-15T11:00:00.000Z");
+      clock.set('2026-12-15T11:00:00.000Z');
     },
     close: () => app.close(),
   };
@@ -95,9 +97,9 @@ export async function createTestApp(): Promise<TestApp> {
 export const studyInput = (slug: string, extra: Record<string, unknown> = {}) => ({
   slug,
   title: `${slug} 모각코`,
-  description: "매주 화요일 저녁에 모여서 각자 코딩합니다.",
-  tags: ["react", "typescript"],
-  mode: "online",
+  description: '매주 화요일 저녁에 모여서 각자 코딩합니다.',
+  tags: ['react', 'typescript'],
+  mode: 'online',
   capacity: 5,
   ...extra,
 });

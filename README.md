@@ -5,15 +5,15 @@
 
 ## 구성
 
-| 경로 | 내용 |
-| --- | --- |
-| `apps/api` | NestJS 11 API + Socket.IO 게이트웨이 + BullMQ 워커 (Prisma 7, Postgres, Redis) |
-| `apps/web` | Next.js 16 (Cache Components, FSD 구조) |
-| `packages/schema` | Zod 스키마 — API·웹·앱 공용 계약 |
-| `packages/domain` | 스트릭·세션 상태·권한 등 순수 함수 (커버리지 100%) |
-| `packages/realtime` | 소켓 이벤트 타입 |
-| `packages/api-client` | 타입 안전 fetch 클라이언트, query key, 목표 보드 동기화 |
-| `packages/config` | tsconfig·ESLint(FSD 경계 포함)·env 파서 |
+| 경로                  | 내용                                                                           |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `apps/api`            | NestJS 11 API + Socket.IO 게이트웨이 + BullMQ 워커 (Prisma 7, Postgres, Redis) |
+| `apps/web`            | Next.js 16 (Cache Components, FSD 구조)                                        |
+| `packages/schema`     | Zod 스키마 — API·웹·앱 공용 계약                                               |
+| `packages/domain`     | 스트릭·세션 상태·권한 등 순수 함수 (커버리지 100%)                             |
+| `packages/realtime`   | 소켓 이벤트 타입                                                               |
+| `packages/api-client` | 타입 안전 fetch 클라이언트, query key, 목표 보드 동기화                        |
+| `packages/config`     | tsconfig·ESLint(FSD 경계 포함)·env 파서                                        |
 
 ## 로컬 실행
 
