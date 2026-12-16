@@ -56,15 +56,47 @@ export function SiteHeader() {
   );
 }
 
+const MAKER = {
+  handle: 'rlarudgh',
+  links: [['GitHub', 'https://github.com/rlarudgh']],
+} as const;
+
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-5 py-8 text-sm text-muted sm:px-8">
-        <span className="font-bold text-ink">kkiri</span>
-        <span>같이 앉아서, 각자 코딩하기</span>
-        <Link href="/studies" className="ml-auto hover:text-ink">
-          스터디 찾기
-        </Link>
+    <footer className="border-t border-line bg-subtle">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <div className="grid gap-10 py-12 sm:grid-cols-[1fr_auto]">
+          <div className="max-w-xs space-y-3">
+            <Logo />
+            <p className="text-sm leading-relaxed text-ink-soft">
+              오늘 할 일을 적고, 옆 사람이 하나씩 지워 가는 걸 보면서 끝까지 가는 개발자 모각코.
+            </p>
+          </div>
+          <div className="space-y-3 text-sm sm:text-right">
+            <p className="font-semibold text-ink">만든 사람</p>
+            <p className="text-ink-soft">
+              <span className="font-mono text-ink">@{MAKER.handle}</span> · 혼자 만들고 있어요
+            </p>
+            <ul className="flex gap-4 sm:justify-end">
+              {MAKER.links.map(([label, href]) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-ink-soft underline decoration-line underline-offset-4 transition hover:text-ink hover:decoration-ink"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-xs text-muted">
+          <span>© kkiri</span>
+          <span>한 줄이라도 커밋했다면, 오늘도 충분히 한 거예요.</span>
+        </div>
       </div>
     </footer>
   );

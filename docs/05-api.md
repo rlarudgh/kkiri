@@ -10,7 +10,7 @@
 ### 검증 파이프
 
 ```ts
-// apps/api/src/common/zod.pipe.ts
+// apps/api/src/shared/presentation/zod.pipe.ts
 import { PipeTransform, BadRequestException } from "@nestjs/common";
 import type { ZodType } from "zod";
 
@@ -206,7 +206,7 @@ Redis 고정 윈도우 카운터(`INCR` + `EXPIRE`)를 Nest 가드로 구현한�
 스터디 수정·상태 변경·멤버 수 변경 시 웹 캐시를 무효화한다.
 
 ```ts
-// apps/api/src/studies/study-cache.service.ts (개요)
+// apps/api/src/modules/study/infrastructure/bullmq-study-cache.ts (개요)
 async invalidate(study: { slug: string; previousSlug?: string }) {
   const tags = [`study:${study.slug}`, "studies:featured"];
   if (study.previousSlug) tags.push(`study:${study.previousSlug}`);
