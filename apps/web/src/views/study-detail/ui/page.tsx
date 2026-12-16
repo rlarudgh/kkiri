@@ -65,32 +65,45 @@ function StudyJsonLd({ study }: { study: Study }) {
 async function StudyDetail({ params }: { params: Params }) {
   const { slug } = await params;
   const study = await resolve(slug);
+  const fill = Math.min(100, Math.round((study.memberCount / study.capacity) * 100));
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
-      <article className="space-y-6">
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm text-muted">
+    <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
+      <article className="space-y-8">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge>{MODE_LABEL[study.mode]}</Badge>
-            {study.region ? <span>{study.region}</span> : null}
+            {study.region ? <Badge>{study.region}</Badge> : null}
             {study.status !== 'recruiting' ? <Badge tone="warn">모집 마감</Badge> : null}
           </div>
-          <h1 className="text-3xl font-bold">{study.title}</h1>
+          <h1 className="text-[30px] font-bold leading-tight tracking-tight text-ink">
+            {study.title}
+          </h1>
           <StudyTags tags={study.tags} />
         </div>
-        <p className="whitespace-pre-wrap leading-relaxed text-ink-soft">{study.description}</p>
+        <div className="border-t border-line pt-8">
+          <p className="whitespace-pre-wrap text-[15px] leading-[1.8] text-ink-soft">
+            {study.description}
+          </p>
+        </div>
       </article>
-      <aside className="space-y-4">
-        <Card className="space-y-4">
-          <dl className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-muted">인원</dt>
-              <dd>
-                {study.memberCount}/{study.capacity}명
-              </dd>
+      <aside>
+        <Card className="space-y-6 lg:sticky lg:top-24">
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm font-semibold text-ink-soft">참여 인원</span>
+              <span className="text-sm">
+                <b className="text-lg text-brand-600">{study.memberCount}</b>
+                <span className="text-muted"> / {study.capacity}명</span>
+              </span>
             </div>
-            <div className="flex justify-between">
+            <div className="h-2 overflow-hidden rounded-full bg-subtle">
+              <div className="h-full rounded-full bg-brand-500" style={{ width: `${fill}%` }} />
+            </div>
+          </div>
+          <dl className="space-y-3 border-y border-line py-5 text-sm">
+            <div className="flex justify-between gap-4">
               <dt className="text-muted">다음 세션</dt>
-              <dd>
+              <dd className="text-right font-medium">
                 {study.nextSessionAt
                   ? formatDateTime(study.nextSessionAt, study.timezone)
                   : '준비 중'}
@@ -98,13 +111,13 @@ async function StudyDetail({ params }: { params: Params }) {
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-muted">운영자</dt>
-              <dd className="flex items-center gap-1.5">
-                <Avatar src={study.owner.avatarUrl} name={study.owner.username} size={20} />
+              <dd className="flex items-center gap-2 font-medium">
+                <Avatar src={study.owner.avatarUrl} name={study.owner.username} size={22} />
                 {study.owner.username}
               </dd>
             </div>
           </dl>
-          <Suspense fallback={<Skeleton className="h-10" />}>
+          <Suspense fallback={<Skeleton className="h-11" />}>
             <ApplySection
               studyId={study.id}
               slug={study.slug}

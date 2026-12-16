@@ -30,12 +30,15 @@ export function SharedTimer(props: {
 
   const left = timer ? remaining(timer, now + clockOffsetMs) : null;
   return (
-    <Card className="flex items-center gap-4">
+    <Card className="flex flex-wrap items-center gap-4 py-5">
       <div>
-        <p className="text-xs text-muted">
+        <p className="text-xs font-medium text-muted">
           {timer ? (timer.phase === 'focus' ? '집중' : '휴식') : '공유 타이머'}
         </p>
-        <p className="font-mono text-2xl font-semibold tabular-nums" aria-live="off">
+        <p
+          className={`font-mono text-[32px] font-semibold leading-none tabular-nums ${timer?.status === 'running' ? 'text-brand-600' : 'text-ink'}`}
+          aria-live="off"
+        >
           {left === null ? '--:--' : formatClock(left)}
         </p>
       </div>
