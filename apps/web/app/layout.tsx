@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { QueryProvider } from '@/app';
 import { publicEnv } from '@/shared/config';
-import { SiteHeader } from '@/widgets/site-header';
+import { SiteFooter, SiteHeader } from '@/widgets/site-header';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@/app/styles/globals.css';
 
 export const metadata: Metadata = {
@@ -14,10 +15,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko">
-      <body className="min-h-dvh antialiased">
+      <body className="flex min-h-dvh flex-col">
         <QueryProvider>
           <SiteHeader />
-          <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+          <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8">{children}</main>
+          <SiteFooter />
         </QueryProvider>
       </body>
     </html>

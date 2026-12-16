@@ -1,11 +1,12 @@
 'use client';
 
-import { type GoalBoard, queryKeys, sortedGoals } from '@kkiri/api-client';
+import { applySync, type GoalBoard, queryKeys, sortedGoals } from '@kkiri/api-client';
 import type { Goal, PublicUser } from '@kkiri/schema';
 import { useQuery } from '@tanstack/react-query';
 import { GoalRow } from '@/entities/goal';
 import { UserChip } from '@/entities/user';
 import { AddGoalForm } from '@/features/add-goal';
+import { api } from '@/shared/api';
 import { DeleteGoalButton, GoalCheckbox } from '@/features/toggle-goal';
 import { Card } from '@/shared/ui';
 
@@ -16,9 +17,12 @@ export function SessionBoard(props: {
   members: PublicUser[];
   editable: boolean;
 }) {
+  // Seeded from the room snapshot and kept current by the socket; a refetch (e.g. after a
+  // mutation error) reloads the full snapshot.
   const { data: board } = useQuery<GoalBoard>({
     queryKey: queryKeys.goalBoard(props.sessionId),
-    enabled: false,
+    queryFn: async () => applySync(undefined, await api.sessions.goals(props.sessionId)),
+    staleTime: Infinity,
   });
   const goals = board ? sortedGoals(board) : [];
   const byUser = new Map<string, Goal[]>();
