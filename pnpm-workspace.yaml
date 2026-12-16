@@ -15,3 +15,7 @@ onlyBuiltDependencies:
 overrides:
   socket.io: 4.8.4
   zod: 4.6.7
+  # Security floors for transitive dependencies (pnpm audit).
+  handlebars: ^4.7.10
+  effect: ^3.22.1
+  semver@>=7.0.0 <7.8.6: ^7.8.6

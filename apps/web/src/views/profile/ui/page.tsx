@@ -58,7 +58,9 @@ async function Profile({ params }: { params: Params }) {
                   className="flex items-center justify-between px-5 py-4 text-[15px] font-medium text-ink transition-colors hover:bg-subtle"
                 >
                   {s.title}
-                  <span aria-hidden className="text-muted">→</span>
+                  <span aria-hidden className="text-muted">
+                    →
+                  </span>
                 </Link>
               </li>
             ))}
