@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import { MemberList } from '@/features/manage-members';
 import { ScheduleForm, SessionList } from '@/features/schedule-session';
 import { serverApi } from '@/shared/api/server';
-import { Card, Skeleton } from '@/shared/ui';
+import { buttonClass, Card, PageHeader, Skeleton } from '@/shared/ui';
 
 type Params = Promise<{ id: string }>;
 
@@ -21,24 +21,27 @@ async function Manage({ params }: { params: Params }) {
   ]);
   return (
     <div className="space-y-8">
-      <div>
-        <Link href={`/studies/${study.slug}`} className="text-sm text-muted hover:underline">
-          공개 페이지 보기
-        </Link>
-        <h1 className="text-2xl font-bold">{study.title} 관리</h1>
-      </div>
+      <PageHeader
+        eyebrow="스터디 관리"
+        title={study.title}
+        actions={
+          <Link href={`/studies/${study.slug}`} className={buttonClass('secondary', 'sm')}>
+            공개 페이지 보기
+          </Link>
+        }
+      />
       <div className="grid gap-8 lg:grid-cols-2">
         <Card className="space-y-4">
-          <h2 className="font-semibold">신청과 멤버</h2>
+          <h2 className="text-base font-semibold text-ink">신청과 멤버</h2>
           <MemberList studyId={id} initial={members} />
         </Card>
         <div className="space-y-6">
           <Card className="space-y-4">
-            <h2 className="font-semibold">반복 일정</h2>
+            <h2 className="text-base font-semibold text-ink">반복 일정</h2>
             <ScheduleForm studyId={id} timezone={study.timezone} />
           </Card>
           <Card className="space-y-4">
-            <h2 className="font-semibold">앞으로 4주</h2>
+            <h2 className="text-base font-semibold text-ink">앞으로 4주</h2>
             <SessionList studyId={id} timezone={study.timezone} />
           </Card>
         </div>

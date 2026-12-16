@@ -1,1 +1,1 @@
-export { SiteHeader } from './ui/site-header';
+export { Logo, SiteFooter, SiteHeader } from './ui/site-header';

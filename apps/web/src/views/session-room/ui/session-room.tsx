@@ -33,19 +33,25 @@ export function SessionRoomClient({ room, me }: { room: Room; me: Me }) {
   return (
     <div className="space-y-6">
       {rt.connection === 'reconnecting' ? (
-        <div role="status" className="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">
+        <div
+          role="status"
+          className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-2.5 text-sm text-amber-800"
+        >
           연결이 끊겨 다시 연결하는 중이에요. 그동안의 변경은 다시 연결되면 채워집니다.
         </div>
       ) : null}
-      <header className="flex flex-wrap items-start gap-4">
-        <div className="flex-1 space-y-1">
-          <Link href={`/studies/${study.slug}`} className="text-sm text-muted hover:underline">
+      <header className="flex flex-wrap items-start gap-4 border-b border-line pb-6">
+        <div className="flex-1 space-y-2">
+          <Link
+            href={`/studies/${study.slug}`}
+            className="text-sm font-medium text-muted hover:text-ink"
+          >
             {study.title}
           </Link>
-          <h1 className="text-2xl font-bold">
+          <h1 className="text-[26px] font-bold tracking-tight">
             {formatRange(session.startsAt, session.endsAt, study.timezone)}
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <SessionStatusBadge session={session} />
             <PresenceBar members={rt.presence} />
           </div>

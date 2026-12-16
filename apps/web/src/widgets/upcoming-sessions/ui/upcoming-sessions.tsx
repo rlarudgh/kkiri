@@ -2,7 +2,7 @@ import type { UpcomingSession } from '@kkiri/schema';
 import Link from 'next/link';
 import { SessionStatusBadge } from '@/entities/session';
 import { formatRange } from '@/shared/lib';
-import { EmptyState } from '@/shared/ui';
+import { Badge, EmptyState } from '@/shared/ui';
 
 export function UpcomingSessions({ sessions }: { sessions: UpcomingSession[] }) {
   if (sessions.length === 0) {
@@ -13,20 +13,18 @@ export function UpcomingSessions({ sessions }: { sessions: UpcomingSession[] }) 
     );
   }
   return (
-    <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+    <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
       {sessions.map((s) => (
         <li key={s.id}>
           <Link
             href={`/app/sessions/${s.id}`}
-            className="flex items-center gap-3 p-4 hover:bg-subtle"
+            className="group flex items-center gap-4 px-5 py-4 transition hover:bg-subtle/70"
           >
             <div className="flex-1">
-              <p className="font-medium">{s.study.title}</p>
+              <p className="font-semibold group-hover:text-brand-700">{s.study.title}</p>
               <p className="text-sm text-muted">{formatRange(s.startsAt, s.endsAt)}</p>
             </div>
-            {s.checkedIn ? (
-              <span className="text-xs font-medium text-emerald-700">체크인 완료</span>
-            ) : null}
+            {s.checkedIn ? <Badge tone="success">체크인 완료</Badge> : null}
             <SessionStatusBadge session={s} />
           </Link>
         </li>
