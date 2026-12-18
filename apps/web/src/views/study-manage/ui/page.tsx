@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
+import { InvitePanel } from '@/features/manage-invites';
 import { MemberList } from '@/features/manage-members';
 import { ScheduleForm, SessionList } from '@/features/schedule-session';
 import { serverApi } from '@/shared/api/server';
@@ -31,10 +32,16 @@ async function Manage({ params }: { params: Params }) {
         }
       />
       <div className="grid gap-8 lg:grid-cols-2">
-        <Card className="space-y-4">
-          <h2 className="text-base font-semibold text-ink">신청과 멤버</h2>
-          <MemberList studyId={id} initial={members} />
-        </Card>
+        <div className="space-y-6">
+          <Card className="space-y-4">
+            <h2 className="text-base font-semibold text-ink">신청과 멤버</h2>
+            <MemberList studyId={id} initial={members} />
+          </Card>
+          <Card className="space-y-4">
+            <h2 className="text-base font-semibold text-ink">초대 링크</h2>
+            <InvitePanel studyId={id} timezone={study.timezone} />
+          </Card>
+        </div>
         <div className="space-y-6">
           <Card className="space-y-4">
             <h2 className="text-base font-semibold text-ink">반복 일정</h2>

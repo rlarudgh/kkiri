@@ -118,18 +118,11 @@ export async function SessionRoomPage({ params }: Props) {
 
 ## proxy.ts
 
-기획서의 코드에 두 가지를 더한다.
+기획서의 코드에 랜딩 A/B를 더한다.
 
 ```ts
 // apps/web/proxy.ts (추가분)
-// 3. Invite links: /i/abc123 → /studies/<slug>?invite=abc123 (rewrite, URL stays short)
-if (pathname.startsWith('/i/')) {
-  const code = pathname.slice(3);
-  if (!/^[A-Za-z0-9]{8}$/.test(code)) return NextResponse.next();
-  return NextResponse.rewrite(new URL(`/invite/${code}`, req.url)); // page resolves code → slug (cached)
-}
-
-// 4. Landing A/B: sticky variant cookie, rewrite "/" → "/landing/a" | "/landing/b"
+// 3. Landing A/B: sticky variant cookie, rewrite "/" → "/landing/a" | "/landing/b"
 if (pathname === '/') {
   const variant = req.cookies.get('kkiri_ab_landing')?.value ?? (Math.random() < 0.5 ? 'a' : 'b');
   const res = NextResponse.rewrite(new URL(`/landing/${variant}`, req.url));
@@ -138,7 +131,7 @@ if (pathname === '/') {
 }
 ```
 
-- 초대 코드 → slug 변환은 네트워크가 필요하므로 proxy가 아니라 `/invite/[code]` 페이지(캐시)에서 한다. proxy는 형식 검사와 rewrite만 한다.
+- 초대 링크 `/i/[code]`는 proxy를 거치지 않는 요청 시점 페이지(`views/invite`)다. 링크는 언제든 삭제될 수 있어 캐시하지 않고, 검색 색인에서 제외(`robots: noindex`)한다. 로그인 전이면 `/login?next=/i/[code]`로 보낸다.
 - matcher에서 `/api`, `/_next`, `/.well-known`, 이미지 확장자를 제외한다.
 - 두 랜딩 변형은 모두 정적이라 CDN 캐시가 유지된다. 노출 이벤트는 PostHog로 `landing_variant` 속성과 함께 보낸다.
 

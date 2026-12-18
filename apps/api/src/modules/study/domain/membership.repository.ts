@@ -10,5 +10,7 @@ export abstract class MembershipRepository {
     studyId: string,
     message: string | null,
   ): Promise<Membership>;
+  /** A new approved member (invite join). */
+  abstract createMember(userId: string, studyId: string, now: Date): Promise<Membership>;
   abstract save(membership: Membership): Promise<Membership>;
 }

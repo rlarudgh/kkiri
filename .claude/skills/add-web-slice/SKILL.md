@@ -60,7 +60,7 @@ export default function Page({ params }: PageProps<'/app/things/[id]'>) {
 ## 5. 스타일
 
 - `@/shared/ui`의 `Card`, `Button`/`buttonClass`, `Badge`, `PageHeader`, `Field`, `EmptyState`, `Skeleton`을 우선 사용.
-- 강조색은 `brand-*`만. 그라디언트·글로우·장식 아이콘 없이.
+- 강조색은 `brand-*`만. 그라디언트·글로우·장식 아이콘 없이. 상세는 `.claude/rules/web-design.md`, 화면 디자인 절차는 `/ui-design`.
 
 ## 6. 검증
 

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  Invite as InviteDto,
   MemberWithStats,
   MyMembership,
   Study as StudyDto,
@@ -204,5 +205,18 @@ export class PrismaStudyQueries extends StudyQueries {
       orderBy: { createdAt: 'desc' },
     });
     return rows.map((m) => ({ ...toMembershipFields(m), study: m.study }));
+  }
+
+  async invites(studyId: string, now: Date): Promise<InviteDto[]> {
+    const rows = await this.db.client.invite.findMany({
+      where: { studyId, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((r) => ({
+      code: r.code,
+      studyId: r.studyId,
+      expiresAt: isoOrNull(r.expiresAt),
+      createdAt: iso(r.createdAt),
+    }));
   }
 }

@@ -19,12 +19,12 @@ Set-Cookie: kkiri_session=<token>; Domain=.kkiri.dev; Path=/; HttpOnly; Secure; 
 
 ## 세션 저장 (Redis)
 
-| 키                          | 값                                                                       | TTL            |
-| --------------------------- | ------------------------------------------------------------------------ | -------------- |
-| `auth:sess:{sha256(token)}` | `{userId, platform: "web"\|"ios"\|"android", createdAt, lastSeenAt, ua}` | 30일, 슬라이딩 |
-| `auth:user:{userId}`        | set of `sha256(token)`                                                   | 없음(정리 잡)  |
-| `auth:state:{state}`        | `{next, client: "web"\|"mobile", codeVerifier}`                          | 10분           |
-| `auth:mcode:{code}`         | 앱에 넘길 세션 토큰 원문 + `codeChallenge` (교환 즉시 삭제)              | 60초, GETDEL   |
+| 키                          | 값                                                                                | TTL                                         |
+| --------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------- |
+| `auth:sess:{sha256(token)}` | `{userId, platform: "web"\|"ios"\|"android"\|"admin", createdAt, lastSeenAt, ua}` | 30일, 슬라이딩 (`admin`은 8시간, 연장 없음) |
+| `auth:user:{userId}`        | set of `sha256(token)`                                                            | 없음(정리 잡)                               |
+| `auth:state:{state}`        | `{next, client: "web"\|"mobile"\|"admin", codeVerifier}`                          | 10분                                        |
+| `auth:mcode:{code}`         | 앱에 넘길 세션 토큰 원문 + `codeChallenge` (교환 즉시 삭제)                       | 60초, GETDEL                                |
 
 - 토큰: `crypto.randomBytes(32).toString("base64url")`(256bit).
 - Redis에는 토큰의 SHA-256 해시를 키로 저장한다. Redis 덤프가 유출돼도 세션을 탈취할 수 없다.
@@ -88,6 +88,28 @@ sequenceDiagram
 - 추가로 PKCE를 쓴다: 앱이 `code_verifier`를 만들고 `code_challenge`를 `/auth/github`에 넘긴다. 교환 시 `code_verifier`를 함께 보내 같은 앱이 시작한 흐름인지 확인한다(`auth:state`에 challenge 저장).
 - 토큰 저장: `expo-secure-store`(iOS Keychain, Android Keystore). AsyncStorage 사용 금지.
 - 401 응답을 받으면 토큰 삭제 후 로그인 화면으로.
+
+## 관리자 콘솔 로그인 (`apps/admin`)
+
+관리자 콘솔은 사용자용 웹과 분리된 앱이다(ADR-0005). 웹 쪽 공격면을 넓히지 않도록 쿠키를 공유하지 않고, API의 CORS·CSRF 허용 출처(`WEB_ORIGIN`)도 늘리지 않는다.
+
+- **관리자 지정**: `User.role = admin`. 부여·회수는 `pnpm --filter @kkiri/api admin:grant <username> [--revoke]`(빌드 후)로만 한다. 해당 사용자는 먼저 한 번 로그인해 있어야 한다.
+- **로그인**: 앱 흐름과 같은 1회용 code + PKCE를 쓴다.
+  1. 콘솔 서버의 `/auth/start`가 verifier를 만들어 httpOnly 쿠키(`/auth` 경로, 10분)에 넣는다.
+  2. 브라우저를 `/auth/github?client=admin&code_challenge=`로 보낸다(`ADMIN_ORIGIN`이 없으면 404).
+  3. 콜백에서 API가 role을 확인한다. 관리자가 아니면 세션을 만들지 않고 `${ADMIN_ORIGIN}/auth/callback?error=FORBIDDEN`으로 보낸다.
+  4. 관리자면 `platform: admin` 세션을 만들고 `?code=`로 보낸다.
+  5. 콘솔 서버가 `POST /auth/mobile/exchange`로 토큰을 받아 `kkiri_admin_session` 쿠키(httpOnly, Secure, SameSite=Lax, 8시간)에 둔다.
+- **API 호출**: 콘솔의 브라우저는 API를 직접 부르지 않는다. 서버 컴포넌트와 Server Action이 Bearer로 부른다. 그래서 콘솔 출처를 CORS에 추가할 필요가 없다.
+- **`/admin/**` 인가**(`AdminGuard`): 세션 platform이 `admin`이어야 하고, 매 요청 DB에서 role이 `admin`이며 정지 상태가 아닌지 다시 확인한다. 관리자의 일반 웹·앱 세션으로는 `/admin`을 부를 수 없고, role 회수는 다음 요청부터 바로 적용된다.
+- **SameSite=Lax 이유**: 세션 쿠키가 GitHub → API → 콘솔로 이어지는 교차 사이트 리다이렉트 끝에서 설정된다. Strict면 직후 이동에서 쿠키가 빠진다. 콘솔에는 브라우저용 API가 없고, Server Action은 Next가 Origin을 검사한다.
+- 로컬 개발: `ADMIN_DEV_LOGIN=true`(콘솔)와 `DEV_LOGIN=true`(API)일 때 `POST /auth/dev-login {username, client: "admin"}`로 관리자 세션을 받는다. 관리자가 아니면 403이다. 관리자 세션은 웹 쿠키로 내려가지 않는다.
+
+## 계정 정지
+
+- `User.suspendedAt`이 있으면 로그인(GitHub·dev-login 모두)에서 세션을 만들지 않는다. 웹은 `/login?error=ACCOUNT_SUSPENDED`, 앱은 `kkiri://auth/callback?error=ACCOUNT_SUSPENDED`, 콘솔은 `/auth/callback?error=ACCOUNT_SUSPENDED`로 돌려보낸다. dev-login은 403 `ACCOUNT_SUSPENDED`로 응답한다.
+- 정지하는 순간 `auth:user:{userId}`의 모든 세션을 지워 즉시 로그아웃시킨다.
+- 관리자 계정은 정지할 수 없다(먼저 role을 회수한다).
 
 ## API 측 인증 처리
 

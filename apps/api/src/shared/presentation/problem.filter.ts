@@ -27,6 +27,8 @@ export const STATUS: Record<ErrorCode, number> = {
   QR_TOKEN_INVALID: 422,
   SESSION_LOCKED: 422,
   SLUG_TAKEN: 409,
+  INVITE_EXPIRED: 410,
+  ACCOUNT_SUSPENDED: 403,
   INTERNAL: 500,
 };
 

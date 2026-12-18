@@ -6,7 +6,7 @@ import { CreateRecurrenceInput } from '@kkiri/schema';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { api } from '@/shared/api';
-import { Button, ErrorText, Field, Input } from '@/shared/ui';
+import { Button, ErrorText, Field, Input, toast } from '@/shared/ui';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -18,7 +18,10 @@ export function ScheduleForm({ studyId, timezone }: { studyId: string; timezone:
   const [error, setError] = useState('');
   const create = useMutation({
     mutationFn: (input: CreateRecurrenceInput) => api.studies.createRecurrence(studyId, input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.studySessions(studyId) }),
+    onSuccess: (r) => {
+      toast(`앞으로 8주간 세션 ${r.created}개를 만들었어요`);
+      return qc.invalidateQueries({ queryKey: queryKeys.studySessions(studyId) });
+    },
   });
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -77,11 +80,6 @@ export function ScheduleForm({ studyId, timezone }: { studyId: string; timezone:
       <ErrorText>
         {error || (create.error && isApiError(create.error) ? create.error.message : '')}
       </ErrorText>
-      {create.data ? (
-        <p className="text-sm text-emerald-700">
-          앞으로 8주간 세션 {create.data.created}개를 만들었어요.
-        </p>
-      ) : null}
       <Button type="submit" disabled={create.isPending || days.length === 0}>
         반복 일정 추가
       </Button>

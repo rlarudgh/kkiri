@@ -32,6 +32,7 @@ export class UsersService {
     const { user, streak } = found;
     return {
       ...toPublicUser(user),
+      role: user.role,
       timezone: user.timezone,
       streak: visibleStreak(streak, this.today(user)),
       createdAt: user.createdAt.toISOString(),

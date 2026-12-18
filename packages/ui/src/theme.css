@@ -1,0 +1,58 @@
+/*
+ * kkiri design tokens and base styles, shared by apps/web and apps/admin.
+ * Import after 'tailwindcss' in each app's global stylesheet.
+ */
+/*
+ * Light theme with a single point color (brand-*). To change the accent,
+ * edit only the brand scale below.
+ */
+@theme {
+  --color-brand-50: #eef3ff;
+  --color-brand-100: #dce6ff;
+  --color-brand-200: #bfd1ff;
+  --color-brand-300: #93b1ff;
+  --color-brand-400: #6189ff;
+  --color-brand-500: #3d68ff;
+  --color-brand-600: #2b52f2;
+  --color-brand-700: #2140c7;
+
+  --color-ink: #111827;
+  --color-ink-soft: #4b5563;
+  --color-muted: #6b7280;
+  --color-line: #e8ebf0;
+  --color-subtle: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-canvas: #ffffff;
+
+  /* Activity heatmap uses the point color scale. */
+  --color-grass-0: #eef0f3;
+  --color-grass-1: #c9d7ff;
+  --color-grass-2: #8eabff;
+  --color-grass-3: #4f75ff;
+  --color-grass-4: #2140c7;
+
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', sans-serif;
+  --shadow-card: 0 1px 0 rgb(17 24 39 / 0.03);
+  --shadow-lift: 0 4px 14px -6px rgb(17 24 39 / 0.12);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  letter-spacing: -0.015em;
+  font-feature-settings: 'ss06';
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+::selection {
+  background: var(--color-brand-100);
+}

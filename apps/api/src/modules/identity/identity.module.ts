@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { UserRepository } from './domain/user.repository';
+import { AdminAccess } from './application/admin-access.service';
 import { AuthService } from './application/auth.service';
 import { AuthSessionStore } from './application/ports/auth-session.store';
 import { GithubOAuth } from './application/ports/github-oauth';
 import { LoginFlowStore } from './application/ports/login-flow.store';
 import { ProfileQueries } from './application/ports/profile.queries';
+import { UserModeration } from './application/user-moderation.service';
 import { UsersService } from './application/users.service';
 import { GithubClient } from './infrastructure/github.client';
 import { PrismaProfileQueries } from './infrastructure/prisma-profile.queries';
@@ -20,12 +22,14 @@ import { UsersController } from './presentation/users.controller';
   providers: [
     AuthService,
     UsersService,
+    AdminAccess,
+    UserModeration,
     { provide: UserRepository, useClass: PrismaUserRepository },
     { provide: ProfileQueries, useClass: PrismaProfileQueries },
     { provide: AuthSessionStore, useClass: RedisAuthSessionStore },
     { provide: LoginFlowStore, useClass: RedisLoginFlowStore },
     { provide: GithubOAuth, useClass: GithubClient },
   ],
-  exports: [AuthService],
+  exports: [AuthService, AdminAccess, UserModeration],
 })
 export class IdentityModule {}

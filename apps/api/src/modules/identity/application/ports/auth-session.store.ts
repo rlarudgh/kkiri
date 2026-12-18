@@ -1,4 +1,5 @@
-export type SessionPlatform = 'web' | 'ios' | 'android';
+/** `admin` sessions come only from the admin console login and are the only ones /admin accepts. */
+export type SessionPlatform = 'web' | 'ios' | 'android' | 'admin';
 
 export interface AuthSession {
   userId: string;
@@ -11,6 +12,11 @@ export interface AuthSession {
 
 /** 30 days, sliding. */
 export const SESSION_TTL_SEC = 30 * 24 * 60 * 60;
+/** Admin console sessions: 8 hours from login, never extended. */
+export const ADMIN_SESSION_TTL_SEC = 8 * 60 * 60;
+
+export const sessionTtlSec = (platform: SessionPlatform) =>
+  platform === 'admin' ? ADMIN_SESSION_TTL_SEC : SESSION_TTL_SEC;
 
 /** Server-side login sessions (ADR-0001). */
 export abstract class AuthSessionStore {

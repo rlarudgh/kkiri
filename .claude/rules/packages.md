@@ -12,8 +12,9 @@ paths:
 | `@kkiri/realtime`   | Socket.IO 이벤트 맵·룸 이름·주기 상수                       | schema                                               |
 | `@kkiri/api-client` | fetch 클라이언트, `queryKeys`, 목표 보드 병합(`applySync`)  | schema, realtime; `react/`만 `@tanstack/react-query` |
 | `@kkiri/config`     | tsconfig 프리셋, ESLint 프리셋(base, fsd), env 파서         | —                                                    |
+| `@kkiri/ui`         | 디자인 토큰(`theme.css`)·UI 원시 컴포넌트, 웹·콘솔 공용     | `react`(peer)                                        |
 
-- 패키지는 React·Nest·Prisma·Next에 의존하지 않는다(`api-client/src/react`의 훅만 예외, peer dependency).
+- 패키지는 React·Nest·Prisma·Next에 의존하지 않는다(예외: `api-client/src/react`의 훅과 `@kkiri/ui`, 둘 다 React peer dependency. Next에는 의존하지 않는다).
 - 빌드 없이 `exports` → `src/index.ts`로 TS 소스를 직접 내보낸다. 웹은 `transpilePackages`, API는 tsup `noExternal`로 묶는다. dist를 만들지 않는다.
 - 플랫폼 의존(baseUrl, 인증 헤더, 저장소)은 인자/어댑터로 주입받는다 — 웹과 이후 모바일 앱이 같은 코드를 쓴다.
 

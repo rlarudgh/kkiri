@@ -1,11 +1,12 @@
 ---
 paths:
   - 'apps/web/**'
+  - 'apps/admin/**'
 ---
 
 # 웹: Feature-Sliced Design
 
-`apps/web/src`는 FSD를 따른다. `eslint-plugin-boundaries`(`packages/config/eslint/index.js`의 `fsd` 프리셋)가 계층 방향과 같은 계층 간 import를 막는다 — `pnpm --filter @kkiri/web lint`가 통과해야 한다.
+`apps/web/src`와 `apps/admin/src`(관리자 콘솔)는 FSD를 따른다. `eslint-plugin-boundaries`(`packages/config/eslint/index.js`의 `fsd` 프리셋)가 계층 방향과 같은 계층 간 import를 막는다 — `pnpm --filter @kkiri/web lint`가 통과해야 한다.
 
 ## 계층
 
@@ -64,3 +65,11 @@ paths:
 - 파일 하나짜리 슬라이스도 정상이다. 세그먼트·래퍼·배럴을 미리 만들지 않는다.
 - 공통 컴포넌트·훅은 두 번째 사용처가 생길 때 추출한다.
 - 화면 하나에서만 쓰는 조합은 `views`에 그대로 둔다. widget으로 올리는 건 두 화면 이상이 쓸 때.
+
+## 관리자 콘솔 (`apps/admin`)
+
+- 같은 FSD 계층을 쓴다. 화면은 `views/{dashboard,studies,users,login}`, 행동은 `features/{auth,moderate-study,moderate-user}`, 틀은 `widgets/admin-shell`.
+- 브라우저에서 API를 부르지 않는다. 조회는 서버 컴포넌트에서 `adminRead`, 변경은 Server Action에서 `adminWrite`(`@/shared/api`, server-only)로 한다. TanStack Query·`NEXT_PUBLIC_*` env를 쓰지 않는다.
+- Server Action은 직접 POST로도 호출된다. 입력은 `@kkiri/schema`로 다시 검증하고, 인가는 API(`AdminGuard`)가 매 호출 확인한다.
+- Cache Components를 켜지 않는다. 모든 화면은 요청마다 렌더한다.
+- 클라이언트 컴포넌트는 `@/shared/api`에서 `import type`만 한다(서버 코드가 번들에 섞이지 않게).

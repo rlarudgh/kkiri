@@ -55,10 +55,26 @@ export class Membership {
     this.props = { ...this.props, status: 'pending', appliedMessage: message, decidedAt: null };
   }
 
+  /** Rejects adding a member to a full study; `approvedCount` must be read under a study lock. */
+  static assertHasRoom(approvedCount: number, capacity: number): void {
+    if (approvedCount >= capacity) throw new DomainError('STUDY_FULL', '정원이 가득 찼습니다.');
+  }
+
   /** Approves within capacity; `approvedCount` must be read under a lock on the study. */
   approve(now: Date, approvedCount: number, capacity: number): void {
     this.assertPending();
-    if (approvedCount >= capacity) throw new DomainError('STUDY_FULL', '정원이 가득 찼습니다.');
+    Membership.assertHasRoom(approvedCount, capacity);
+    this.props = { ...this.props, status: 'approved', decidedAt: now };
+  }
+
+  /**
+   * Joins through an invite link: skips approval from any non-member state
+   * (pending, rejected, left) but still respects capacity.
+   */
+  joinByInvite(now: Date, approvedCount: number, capacity: number): void {
+    if (this.props.status === 'approved')
+      throw new DomainError('ALREADY_MEMBER', '이미 참여 중인 스터디입니다.');
+    Membership.assertHasRoom(approvedCount, capacity);
     this.props = { ...this.props, status: 'approved', decidedAt: now };
   }
 

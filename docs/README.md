@@ -28,6 +28,7 @@
 | [0002](adr/0002-rest-write-socket-fanout.md) | 쓰기는 REST, 전파는 소켓              | 채택 |
 | [0003](adr/0003-ai-byok.md)                  | AI 회고는 사용자 개인 키(BYOK)로 호출 | 채택 |
 | [0004](adr/0004-api-hosting.md)              | API·DB·Redis 호스팅                   | 보류 |
+| [0005](adr/0005-admin-app.md)                | 관리자 콘솔을 별도 앱으로 분리        | 채택 |
 
 ## 용어집
 

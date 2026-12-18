@@ -13,6 +13,7 @@ const props = (over: Partial<StudyProps> = {}): StudyProps => ({
   capacity: 5,
   status: 'recruiting',
   timezone: 'Asia/Seoul',
+  hiddenAt: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
   ...over,
@@ -70,5 +71,25 @@ describe('Study', () => {
       'Asia/Seoul',
       false,
     ]);
+  });
+
+  it('keeps an admin-archived study on hold until an admin restores it', () => {
+    const study = Study.restore(props());
+    study.moderate('archived', new Date(1000));
+    expect(study.snapshot()).toMatchObject({ status: 'archived', hiddenAt: new Date(1000) });
+    expect(code(() => study.update({ status: 'recruiting' }))).toBe('FORBIDDEN');
+    expect(code(() => study.update({ title: 'Renamed', status: 'archived' }))).toBeNull();
+
+    study.moderate('archived', new Date(2000));
+    expect(study.snapshot().hiddenAt).toEqual(new Date(1000));
+    study.moderate('recruiting', new Date(3000));
+    expect(study.snapshot()).toMatchObject({ status: 'recruiting', hiddenAt: null });
+    expect(code(() => study.update({ status: 'active' }))).toBeNull();
+  });
+
+  it('lets an owner archive and reopen their own study', () => {
+    const study = Study.restore(props());
+    study.update({ status: 'archived' });
+    expect(code(() => study.update({ status: 'recruiting' }))).toBeNull();
   });
 });

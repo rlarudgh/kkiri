@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { UserRole } from '@kkiri/schema';
 import type { User as UserRow } from '../../../generated/prisma/client';
 import { PrismaDb } from '../../../shared/infrastructure/prisma-unit-of-work';
 import type { GithubIdentity, ProfilePatch, User } from '../domain/user';
@@ -10,6 +11,8 @@ export const toUser = (r: UserRow): User => ({
   displayName: r.displayName,
   avatarUrl: r.avatarUrl,
   timezone: r.timezone,
+  role: r.role,
+  suspendedAt: r.suspendedAt,
   createdAt: r.createdAt,
 });
 
@@ -52,5 +55,14 @@ export class PrismaUserRepository extends UserRepository {
 
   async updateProfile(id: string, patch: ProfilePatch): Promise<void> {
     await this.db.client.user.update({ where: { id }, data: patch });
+  }
+
+  async setSuspendedAt(id: string, at: Date | null): Promise<void> {
+    await this.db.client.user.update({ where: { id }, data: { suspendedAt: at } });
+  }
+
+  async setRole(username: string, role: UserRole): Promise<boolean> {
+    const { count } = await this.db.client.user.updateMany({ where: { username }, data: { role } });
+    return count > 0;
   }
 }
