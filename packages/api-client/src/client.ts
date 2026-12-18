@@ -1,8 +1,16 @@
 import type {
+  AdminStats,
+  AdminStudy,
+  AdminStudyListQuery,
+  AdminUpdateStudyInput,
+  AdminUpdateUserInput,
+  AdminUser,
+  AdminUserListQuery,
   ApplyInput,
   CheckInInput,
   CheckInResult,
   CreateGoalInput,
+  CreateInviteInput,
   CreateRecurrenceInput,
   CreateSessionInput,
   CreateStudyInput,
@@ -11,6 +19,8 @@ import type {
   DecideMembershipInput,
   GoalMutationResult,
   GoalSync,
+  Invite,
+  InvitePreview,
   Me,
   MemberWithStats,
   Membership,
@@ -107,6 +117,14 @@ export function createApiClient(opts: ApiClientOptions) {
 
   return {
     request,
+    auth: {
+      /** Trades a one-time login code (mobile, admin console) and its PKCE verifier for a token. */
+      exchange: (code: string, codeVerifier: string) =>
+        request<{ token: string }>('/auth/mobile/exchange', {
+          method: 'POST',
+          body: { code, codeVerifier },
+        }),
+    },
     me: {
       get: () => request<Me>('/me'),
       update: (body: UpdateMeInput) => request<Me>('/me', { method: 'PATCH', body }),
@@ -145,6 +163,15 @@ export function createApiClient(opts: ApiClientOptions) {
           body,
         }),
     },
+    invites: {
+      list: (studyId: string) => request<Invite[]>(`/studies/${enc(studyId)}/invites`),
+      create: (studyId: string, body: CreateInviteInput) =>
+        request<Invite>(`/studies/${enc(studyId)}/invites`, { method: 'POST', body }),
+      preview: (code: string) => request<InvitePreview>(`/invites/${enc(code)}`),
+      accept: (code: string) =>
+        request<MyMembership>(`/invites/${enc(code)}/accept`, { method: 'POST' }),
+      revoke: (code: string) => request<void>(`/invites/${enc(code)}`, { method: 'DELETE' }),
+    },
     memberships: {
       decide: (id: string, body: DecideMembershipInput) =>
         request<Membership>(`/memberships/${enc(id)}`, { method: 'PATCH', body }),
@@ -175,6 +202,18 @@ export function createApiClient(opts: ApiClientOptions) {
         request<GoalMutationResult>(`/goals/${enc(id)}`, { method: 'PATCH', body }),
       remove: (id: string) =>
         request<GoalMutationResult>(`/goals/${enc(id)}`, { method: 'DELETE' }),
+    },
+    /** Admin console only: needs an admin console session (403 otherwise). */
+    admin: {
+      stats: () => request<AdminStats>('/admin/stats'),
+      studies: (q: Partial<AdminStudyListQuery> = {}) =>
+        request<CursorPage<AdminStudy>>('/admin/studies', { query: q as Query }),
+      updateStudy: (id: string, body: AdminUpdateStudyInput) =>
+        request<AdminStudy>(`/admin/studies/${enc(id)}`, { method: 'PATCH', body }),
+      users: (q: Partial<AdminUserListQuery> = {}) =>
+        request<CursorPage<AdminUser>>('/admin/users', { query: q as Query }),
+      updateUser: (id: string, body: AdminUpdateUserInput) =>
+        request<AdminUser>(`/admin/users/${enc(id)}`, { method: 'PATCH', body }),
     },
   };
 }

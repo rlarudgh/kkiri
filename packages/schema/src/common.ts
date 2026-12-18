@@ -22,6 +22,8 @@ export const ErrorCode = z.enum([
   'QR_TOKEN_INVALID',
   'SESSION_LOCKED',
   'SLUG_TAKEN',
+  'INVITE_EXPIRED',
+  'ACCOUNT_SUSPENDED',
   'INTERNAL',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;

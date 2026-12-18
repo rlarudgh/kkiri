@@ -82,4 +82,19 @@ describe('Membership', () => {
       'owner',
     ]);
   });
+
+  it('joins by invite from any non-member state, within capacity', () => {
+    for (const status of ['pending', 'rejected', 'left'] as const) {
+      const m = make({ status });
+      m.joinByInvite(NOW, 2, 5);
+      expect(m.snapshot()).toMatchObject({ status: 'approved', decidedAt: NOW });
+    }
+    expect(code(() => make({ status: 'approved' }).joinByInvite(NOW, 2, 5))).toBe('ALREADY_MEMBER');
+    expect(code(() => make({ status: 'left' }).joinByInvite(NOW, 5, 5))).toBe('STUDY_FULL');
+  });
+
+  it('checks room for a brand-new member', () => {
+    expect(code(() => Membership.assertHasRoom(4, 5))).toBeNull();
+    expect(code(() => Membership.assertHasRoom(5, 5))).toBe('STUDY_FULL');
+  });
 });

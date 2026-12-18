@@ -11,7 +11,7 @@ import { SESSION_COOKIE } from './session-cookie';
 
 const StartQuery = z.object({
   next: z.string().max(500).optional(),
-  client: z.enum(['web', 'mobile']).default('web'),
+  client: z.enum(['web', 'mobile', 'admin']).default('web'),
   code_challenge: z
     .string()
     .regex(/^[\w-]{43}$/)
@@ -26,7 +26,10 @@ const ExchangeBody = z.object({
   code: z.string().min(1).max(100),
   codeVerifier: z.string().min(43).max(128),
 });
-const DevLoginBody = z.object({ username: z.string().regex(/^[a-zA-Z0-9-]{1,39}$/) });
+const DevLoginBody = z.object({
+  username: z.string().regex(/^[a-zA-Z0-9-]{1,39}$/),
+  client: z.enum(['web', 'admin']).default('web'),
+});
 
 const AUTH_LIMIT = { limit: 20, windowSec: 60, by: 'ip' } as const;
 
@@ -59,8 +62,17 @@ export class AuthController {
     @Res() res: Response,
   ) {
     const result = await this.auth.completeGithubLogin(q.code, q.state);
-    if (result.client === 'mobile') {
-      res.redirect(302, `kkiri://auth/callback?code=${encodeURIComponent(result.mobileCode)}`);
+    const back = {
+      web: `${this.env.WEB_ORIGIN}/login`,
+      mobile: 'kkiri://auth/callback',
+      admin: `${this.env.ADMIN_ORIGIN}/auth/callback`,
+    }[result.client];
+    if ('denied' in result) {
+      res.redirect(302, `${back}?error=${result.denied}`);
+      return;
+    }
+    if ('oneTimeCode' in result) {
+      res.redirect(302, `${back}?code=${encodeURIComponent(result.oneTimeCode)}`);
       return;
     }
     this.setCookie(res, result.token);
@@ -96,8 +108,10 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, token } = await this.auth.devLogin(body.username);
-    if (req.header('x-kkiri-client') !== 'server') this.setCookie(res, token);
+    const { user, token } = await this.auth.devLogin(body.username, body.client === 'admin');
+    // Admin sessions never become a web cookie; the admin console keeps them server-side.
+    if (body.client === 'web' && req.header('x-kkiri-client') !== 'server')
+      this.setCookie(res, token);
     return { token, userId: user.id };
   }
 

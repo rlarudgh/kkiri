@@ -4,12 +4,13 @@ import { isApiError } from '@kkiri/api-client';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/shared/api';
-import { Button, ErrorText, Textarea } from '@/shared/ui';
+import { Button, ErrorText, Textarea, toast } from '@/shared/ui';
 
 export function ApplyForm({ studyId }: { studyId: string }) {
   const [message, setMessage] = useState('');
   const apply = useMutation({
     mutationFn: () => api.studies.apply(studyId, { message: message || undefined }),
+    onSuccess: () => toast('참여 신청을 보냈어요'),
   });
 
   if (apply.isSuccess) {

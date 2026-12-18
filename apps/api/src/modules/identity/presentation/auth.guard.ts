@@ -40,6 +40,7 @@ export class AuthGuard implements CanActivate {
       req.user = {
         id: session.userId,
         via: bearer ? 'bearer' : 'cookie',
+        platform: session.platform,
         sessionKey: session.hash,
       };
       if (req.user.via === 'cookie' && UNSAFE.has(req.method)) this.checkOrigin(req);

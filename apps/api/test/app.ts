@@ -51,6 +51,10 @@ export interface TestApp {
   login: (
     username: string,
   ) => Promise<{ token: string; userId: string; auth: { authorization: string } }>;
+  /** Makes the user an admin and returns an admin console session (as apps/admin holds it). */
+  loginAdmin: (
+    username: string,
+  ) => Promise<{ token: string; userId: string; auth: { authorization: string } }>;
   reset: () => Promise<void>;
   close: () => Promise<void>;
 }
@@ -70,20 +74,27 @@ export async function createTestApp(): Promise<TestApp> {
   const server = app.getHttpServer() as App;
   const http = () => request(server);
 
+  const devLogin = async (username: string, client: 'web' | 'admin') => {
+    const res = await http()
+      .post('/v1/auth/dev-login')
+      .set('x-kkiri-client', 'server')
+      .send({ username, client })
+      .expect(200);
+    const { token, userId } = res.body as { token: string; userId: string };
+    return { token, userId, auth: { authorization: `Bearer ${token}` } };
+  };
+
   return {
     app,
     http,
     prisma,
     redis,
     clock,
-    login: async (username) => {
-      const res = await http()
-        .post('/v1/auth/dev-login')
-        .set('x-kkiri-client', 'server')
-        .send({ username })
-        .expect(200);
-      const { token, userId } = res.body as { token: string; userId: string };
-      return { token, userId, auth: { authorization: `Bearer ${token}` } };
+    login: (username) => devLogin(username, 'web'),
+    loginAdmin: async (username) => {
+      await devLogin(username, 'web');
+      await prisma.user.update({ where: { username }, data: { role: 'admin' } });
+      return devLogin(username, 'admin');
     },
     reset: async () => {
       await prisma.$executeRawUnsafe(`TRUNCATE ${TABLES.map((t) => `"${t}"`).join(', ')} CASCADE`);

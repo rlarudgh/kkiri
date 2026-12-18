@@ -8,6 +8,7 @@ export const TEST_ENV: Record<string, string> = {
   REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:6379/15',
   WEB_ORIGIN: 'http://web.test',
   API_PUBLIC_URL: 'http://api.test',
+  ADMIN_ORIGIN: 'http://admin.test',
   COOKIE_DOMAIN: '',
   GITHUB_CLIENT_ID: 'test-client',
   GITHUB_CLIENT_SECRET: 'test-secret',

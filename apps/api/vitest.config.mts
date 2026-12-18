@@ -12,7 +12,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/generated/**', 'src/main.ts', 'src/worker.ts', 'src/types/**'],
+      exclude: [
+        'src/generated/**',
+        'src/main.ts',
+        'src/worker.ts',
+        'src/grant-admin.ts',
+        'src/types/**',
+      ],
     },
   },
 });

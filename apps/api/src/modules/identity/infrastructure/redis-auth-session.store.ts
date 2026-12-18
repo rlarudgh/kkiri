@@ -4,8 +4,8 @@ import { RedisService } from '../../../shared/infrastructure/redis.service';
 import {
   type AuthSession,
   AuthSessionStore,
-  SESSION_TTL_SEC,
   type SessionPlatform,
+  sessionTtlSec,
 } from '../application/ports/auth-session.store';
 
 type Stored = Omit<AuthSession, 'hash'>;
@@ -33,13 +33,13 @@ export class RedisAuthSessionStore extends AuthSessionStore {
     const session: Stored = { userId, platform, createdAt: now, lastSeenAt: now };
     await this.redis
       .multi()
-      .set(sessKey(hash), JSON.stringify(session), 'EX', SESSION_TTL_SEC)
+      .set(sessKey(hash), JSON.stringify(session), 'EX', sessionTtlSec(platform))
       .sadd(userKey(userId), hash)
       .exec();
     return token;
   }
 
-  /** Extends the TTL at most once an hour (sliding expiry). */
+  /** Extends the TTL at most once an hour (sliding expiry); admin sessions are never extended. */
   async touch(token: string): Promise<AuthSession | null> {
     if (token.length < 20 || token.length > 100) return null;
     const hash = hashToken(token);
@@ -47,9 +47,14 @@ export class RedisAuthSessionStore extends AuthSessionStore {
     if (!raw) return null;
     const session = JSON.parse(raw) as Stored;
     const now = Date.now();
-    if (now - session.lastSeenAt > TOUCH_INTERVAL_MS) {
+    if (session.platform !== 'admin' && now - session.lastSeenAt > TOUCH_INTERVAL_MS) {
       session.lastSeenAt = now;
-      await this.redis.set(sessKey(hash), JSON.stringify(session), 'EX', SESSION_TTL_SEC);
+      await this.redis.set(
+        sessKey(hash),
+        JSON.stringify(session),
+        'EX',
+        sessionTtlSec(session.platform),
+      );
     }
     return { ...session, hash };
   }

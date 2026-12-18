@@ -1,4 +1,5 @@
 import type {
+  Invite as InviteDto,
   MemberWithStats,
   MyMembership,
   Study as StudyDto,
@@ -16,4 +17,6 @@ export abstract class StudyQueries {
   /** Approved members (and pending applicants when `includePending`) with attendance. */
   abstract members(studyId: string, includePending: boolean, now: Date): Promise<MemberWithStats[]>;
   abstract mine(userId: string): Promise<MyMembership[]>;
+  /** Invites of a study that have not expired yet, newest first. */
+  abstract invites(studyId: string, now: Date): Promise<InviteDto[]>;
 }

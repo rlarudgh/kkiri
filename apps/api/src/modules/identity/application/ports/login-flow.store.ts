@@ -1,4 +1,4 @@
-export type LoginClient = 'web' | 'mobile';
+export type LoginClient = 'web' | 'mobile' | 'admin';
 
 export interface OAuthState {
   next: string;

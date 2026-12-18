@@ -51,20 +51,28 @@ Content-Type: application/problem+json
 
 `code`는 `@kkiri/schema`의 `ErrorCode` enum이고 클라이언트는 이 값으로 분기한다. 전역 예외 필터가 Nest 예외·Prisma 에러(`P2002` unique 위반 → 409 등)를 이 형식으로 바꾼다.
 
-| code                     | status | 상황                                      |
-| ------------------------ | ------ | ----------------------------------------- |
-| `UNAUTHORIZED`           | 401    | 세션 없음·만료                            |
-| `FORBIDDEN`              | 403    | 권한 부족, Origin 불일치                  |
-| `NOT_FOUND`              | 404    |                                           |
-| `VALIDATION_FAILED`      | 400    | Zod 검증 실패 (`issues` 포함)             |
-| `ALREADY_APPLIED`        | 409    | 신청 중복                                 |
-| `STUDY_FULL`             | 409    | 정원 초과                                 |
-| `ALREADY_CHECKED_IN`     | 409    |                                           |
-| `CHECK_IN_WINDOW_CLOSED` | 422    | 체크인 시간 창 밖                         |
-| `QR_TOKEN_INVALID`       | 422    |                                           |
-| `AI_KEY_MISSING`         | 422    | AI 키 미등록 (폴백으로 처리, 10-ai-retro) |
-| `AI_KEY_INVALID`         | 422    | provider 검증 실패                        |
-| `RATE_LIMITED`           | 429    | `Retry-After` 헤더 포함                   |
+| code                     | status | 상황                                              |
+| ------------------------ | ------ | ------------------------------------------------- |
+| `UNAUTHORIZED`           | 401    | 세션 없음·만료                                    |
+| `FORBIDDEN`              | 403    | 권한 부족, Origin 불일치                          |
+| `NOT_FOUND`              | 404    |                                                   |
+| `VALIDATION_FAILED`      | 400    | Zod 검증 실패 (`issues` 포함)                     |
+| `RATE_LIMITED`           | 429    | `Retry-After` 헤더 포함                           |
+| `REQUEST_IN_PROGRESS`    | 409    | 같은 Idempotency-Key 요청 처리 중, 동시 요청 충돌 |
+| `ALREADY_APPLIED`        | 409    | 신청 중복                                         |
+| `ALREADY_MEMBER`         | 409    | 이미 멤버(신청·초대 수락)                         |
+| `STUDY_FULL`             | 409    | 정원 초과                                         |
+| `STUDY_NOT_RECRUITING`   | 409    | 모집 마감 스터디에 신청                           |
+| `ALREADY_CHECKED_IN`     | 409    |                                                   |
+| `CHECK_IN_WINDOW_CLOSED` | 422    | 체크인 시간 창 밖                                 |
+| `QR_TOKEN_INVALID`       | 422    |                                                   |
+| `SESSION_LOCKED`         | 422    | 종료·잠긴 세션 수정                               |
+| `SLUG_TAKEN`             | 409    | 현재 또는 과거에 쓰인 주소                        |
+| `INVITE_EXPIRED`         | 410    | 만료된 초대 링크                                  |
+| `ACCOUNT_SUSPENDED`      | 403    | 정지된 계정의 로그인                              |
+| `INTERNAL`               | 500    |                                                   |
+| `AI_KEY_MISSING`         | 422    | (예정) AI 키 미등록 — 폴백으로 처리, 10-ai-retro  |
+| `AI_KEY_INVALID`         | 422    | (예정) provider 검증 실패                         |
 
 ### 커서 페이지네이션
 
@@ -97,19 +105,19 @@ Redis 고정 윈도우 카운터(`INCR` + `EXPIRE`)를 Nest 가드로 구현한�
 
 ## 엔드포인트
 
-표기: 🔓 공개, 🔐 로그인, 👑 스터디 owner, 👥 approved 멤버.
+표기: 🔓 공개, 🔐 로그인, 👑 스터디 owner, 👥 approved 멤버, 🛡 관리자 콘솔 세션(03-auth).
 
 ### Auth
 
-| 메서드 | 경로                    | 권한 | 설명                                                 |
-| ------ | ----------------------- | ---- | ---------------------------------------------------- |
-| GET    | `/auth/github`          | 🔓   | `?next=&client=web\|mobile&code_challenge=` → GitHub |
-| GET    | `/auth/github/callback` | 🔓   | 세션 생성, 웹은 쿠키+302, 앱은 `kkiri://` 302        |
-| POST   | `/auth/mobile/exchange` | 🔓   | `{code, codeVerifier}` → `{token, user}`             |
-| POST   | `/auth/logout`          | 🔐   | 현재 세션 삭제 (`?all=true` 전체)                    |
-| GET    | `/me`                   | 🔐   | 내 정보, 스트릭, 알림 설정, AI 키 등록 여부          |
-| PATCH  | `/me`                   | 🔐   | `{timezone, displayName}`                            |
-| DELETE | `/me`                   | 🔐   | 탈퇴                                                 |
+| 메서드 | 경로                    | 권한 | 설명                                                                                        |
+| ------ | ----------------------- | ---- | ------------------------------------------------------------------------------------------- |
+| GET    | `/auth/github`          | 🔓   | `?next=&client=web\|mobile\|admin&code_challenge=` → GitHub                                 |
+| GET    | `/auth/github/callback` | 🔓   | 세션 생성, 웹은 쿠키+302, 앱은 `kkiri://` 302, 콘솔은 `ADMIN_ORIGIN` 302. 거부 시 `?error=` |
+| POST   | `/auth/mobile/exchange` | 🔓   | `{code, codeVerifier}` → `{token}` (앱·콘솔 공용)                                           |
+| POST   | `/auth/logout`          | 🔐   | 현재 세션 삭제 (`?all=true` 전체)                                                           |
+| GET    | `/me`                   | 🔐   | 내 정보, 스트릭, 알림 설정, AI 키 등록 여부                                                 |
+| PATCH  | `/me`                   | 🔐   | `{timezone, displayName}`                                                                   |
+| DELETE | `/me`                   | 🔐   | 탈퇴                                                                                        |
 
 ### Users
 
@@ -120,18 +128,21 @@ Redis 고정 윈도우 카운터(`INCR` + `EXPIRE`)를 Nest 가드로 구현한�
 
 ### Studies
 
-| 메서드 | 경로                                            | 권한 | 설명                                        |
-| ------ | ----------------------------------------------- | ---- | ------------------------------------------- |
-| GET    | `/studies?tag=&region=&mode=&q=&cursor=&limit=` | 🔓   | 탐색. `tag` 복수 허용(AND)                  |
-| GET    | `/studies/featured`                             | 🔓   | 랜딩용 활성 스터디 6개(주간 활성도 순)      |
-| GET    | `/studies/:slug`                                | 🔓   | 상세. 이전 slug면 `301` + `Location`        |
-| POST   | `/studies`                                      | 🔐   | 개설(작성자는 owner로 Membership 생성)      |
-| PATCH  | `/studies/:id`                                  | 👑   | 수정 → 웹 재검증 요청                       |
-| DELETE | `/studies/:id`                                  | 👑   | `archived`로 전환(hard delete 안 함)        |
-| GET    | `/studies/:id/members`                          | 👥   | 멤버 목록 + 출석률                          |
-| POST   | `/studies/:id/applications`                     | 🔐   | 신청 `{message}` → Membership(pending)      |
-| POST   | `/studies/:id/invites`                          | 👑   | 초대 코드 생성                              |
-| GET    | `/invites/:code`                                | 🔓   | 초대 코드 → `{slug}` (proxy rewrite가 사용) |
+| 메서드 | 경로                                            | 권한 | 설명                                           |
+| ------ | ----------------------------------------------- | ---- | ---------------------------------------------- |
+| GET    | `/studies?tag=&region=&mode=&q=&cursor=&limit=` | 🔓   | 탐색. `tag` 복수 허용(AND)                     |
+| GET    | `/studies/featured`                             | 🔓   | 랜딩용 활성 스터디 6개(주간 활성도 순)         |
+| GET    | `/studies/:slug`                                | 🔓   | 상세. 이전 slug면 `301` + `Location`           |
+| POST   | `/studies`                                      | 🔐   | 개설(작성자는 owner로 Membership 생성)         |
+| PATCH  | `/studies/:id`                                  | 👑   | 수정 → 웹 재검증 요청                          |
+| DELETE | `/studies/:id`                                  | 👑   | `archived`로 전환(hard delete 안 함)           |
+| GET    | `/studies/:id/members`                          | 👥   | 멤버 목록 + 출석률                             |
+| POST   | `/studies/:id/applications`                     | 🔐   | 신청 `{message}` → Membership(pending)         |
+| POST   | `/studies/:id/invites`                          | 👑   | 초대 링크 생성 `{expiresInDays: 1~30 \| null}` |
+| GET    | `/studies/:id/invites`                          | 👑   | 만료되지 않은 초대 링크 목록                   |
+| GET    | `/invites/:code`                                | 🔓   | 초대 미리보기 `{code, expiresAt, study}`       |
+| POST   | `/invites/:code/accept`                         | 🔐   | 초대로 참여 → `MyMembership`(approved)         |
+| DELETE | `/invites/:code`                                | 👑   | 초대 링크 삭제                                 |
 
 ### Memberships
 
@@ -140,6 +151,8 @@ Redis 고정 윈도우 카운터(`INCR` + `EXPIRE`)를 Nest 가드로 구현한�
 | GET    | `/me/memberships`  | 🔐   | 내 스터디 목록(상태 포함)                       |
 | PATCH  | `/memberships/:id` | 👑   | `{status: approved\|rejected}` → 신청자 알림 잡 |
 | DELETE | `/memberships/:id` | 🔐   | 본인 탈퇴(`left`) 또는 owner의 강퇴             |
+
+초대 링크(8자 base62, CSPRNG)로 참여하면 승인 없이 바로 `approved`가 된다. 모집 상태(`recruiting`/`active`)와 무관하게 쓸 수 있고, 대기·거절·탈퇴 상태에서도 다시 참여할 수 있다. 정원 검사는 승인과 같은 스터디 잠금 안에서 한다. 만료된 링크는 410 `INVITE_EXPIRED`, 없는 코드·보관된 스터디는 404.
 
 승인 시 정원(`capacity`) 검사는 트랜잭션 안에서 approved 수를 세어 `STUDY_FULL`을 낸다.
 
@@ -193,6 +206,18 @@ Redis 고정 윈도우 카운터(`INCR` + `EXPIRE`)를 Nest 가드로 구현한�
 | PUT    | `/me/ai-credentials/:provider` | 🔐   | `{apiKey, model}` → 검증 후 암호화 저장                  |
 | DELETE | `/me/ai-credentials/:provider` | 🔐   | 즉시 삭제                                                |
 | GET    | `/ai/models`                   | 🔓   | provider별 허용 모델 목록                                |
+
+### Admin
+
+모두 🛡. 응답 스키마는 `@kkiri/schema`의 `admin.ts`.
+
+| 메서드 | 경로                 | 설명                                                                                                                         |
+| ------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/admin/stats`       | 사용자 수·7일 가입·정지 수, 상태별 스터디 수, 7일 세션·체크인 수                                                             |
+| GET    | `/admin/studies`     | `?q=&status=&cursor=&limit=` 보관된 스터디 포함 전체                                                                         |
+| PATCH  | `/admin/studies/:id` | `{status}` — `archived`면 공개 페이지에서 숨기고 스터디장의 상태 변경을 막음(403), 다른 상태로 되돌리면 해제. 웹 캐시 재검증 |
+| GET    | `/admin/users`       | `?q=&suspended=true\|false&cursor=&limit=`                                                                                   |
+| PATCH  | `/admin/users/:id`   | `{suspended}` — 정지 시 전 세션 삭제, 관리자는 정지 불가(403)                                                                |
 
 ### 운영
 

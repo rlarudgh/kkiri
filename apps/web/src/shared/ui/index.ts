@@ -1,7 +1,9 @@
-export { Button, buttonClass } from './button';
+// UI primitives live in @kkiri/ui (shared with apps/admin); slices keep importing @/shared/ui.
 export {
   Avatar,
   Badge,
+  Button,
+  buttonClass,
   Card,
   EmptyState,
   ErrorText,
@@ -10,5 +12,8 @@ export {
   PageHeader,
   Select,
   Skeleton,
+  TagInput,
   Textarea,
-} from './primitives';
+  Toaster,
+  toast,
+} from '@kkiri/ui';
