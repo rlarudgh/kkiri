@@ -1,12 +1,15 @@
 'use client';
 
 import { isApiError } from '@kkiri/api-client';
-import { CreateStudyInput } from '@kkiri/schema';
+import { CreateStudyInput, Tag } from '@kkiri/schema';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { api } from '@/shared/api';
-import { Button, ErrorText, Field, Input, Select, Textarea } from '@/shared/ui';
+import { Button, ErrorText, Field, Input, Select, TagInput, Textarea } from '@/shared/ui';
+
+const MAX_TAGS = 10;
+const parseTag = (raw: string) => Tag.safeParse(raw).data ?? null;
 
 type Errors = Partial<Record<string, string>>;
 
@@ -14,6 +17,7 @@ type Errors = Partial<Record<string, string>>;
 export function CreateStudyForm() {
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
+  const [tags, setTags] = useState<string[]>([]);
   const create = useMutation({
     mutationFn: api.studies.create,
     onSuccess: (study) => router.push(`/app/studies/${study.id}/manage`),
@@ -26,10 +30,7 @@ export function CreateStudyForm() {
       slug: f.get('slug'),
       title: f.get('title'),
       description: f.get('description'),
-      tags: String(f.get('tags') ?? '')
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags,
       mode: f.get('mode'),
       region: f.get('region') || null,
       capacity: Number(f.get('capacity')),
@@ -68,8 +69,19 @@ export function CreateStudyForm() {
           required
         />
       </Field>
-      <Field label="태그" hint="쉼표로 구분 (예: react, typescript)" error={errors.tags}>
-        <Input name="tags" placeholder="react, typescript" />
+      <Field
+        label="태그"
+        hint={`Enter로 추가, 클릭하면 삭제돼요 (최대 ${MAX_TAGS}개)`}
+        error={errors.tags}
+      >
+        <TagInput
+          value={tags}
+          onChange={setTags}
+          parse={parseTag}
+          invalidHint="공백 없이 24자 이내로, 글자·숫자와 + # . - 만 쓸 수 있어요."
+          max={MAX_TAGS}
+          placeholder="태그를 입력하세요"
+        />
       </Field>
       <div className="grid gap-5 sm:grid-cols-3">
         <Field label="진행 방식" error={errors.mode}>

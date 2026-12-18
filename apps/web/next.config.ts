@@ -5,7 +5,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactStrictMode: true,
   poweredByHeader: false,
-  transpilePackages: ['@kkiri/api-client', '@kkiri/domain', '@kkiri/realtime', '@kkiri/schema'],
+  transpilePackages: [
+    '@kkiri/api-client',
+    '@kkiri/domain',
+    '@kkiri/realtime',
+    '@kkiri/schema',
+    '@kkiri/ui',
+  ],
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'avatars.githubusercontent.com' },

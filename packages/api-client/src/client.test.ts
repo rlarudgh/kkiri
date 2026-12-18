@@ -36,6 +36,45 @@ describe('createApiClient', () => {
     expect(headers['content-type']).toBe('application/json');
   });
 
+  it('routes invite calls', async () => {
+    const fetch = mockFetch(200, {});
+    const api = createApiClient({ baseUrl: '', fetch });
+    await api.invites.list('st1');
+    await api.invites.preview('Ab12Cd34');
+    await api.invites.create('st1', { expiresInDays: null });
+    await api.invites.accept('Ab12Cd34');
+    await api.invites.revoke('Ab12Cd34');
+    expect(fetch.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
+      'GET /studies/st1/invites',
+      'GET /invites/Ab12Cd34',
+      'POST /studies/st1/invites',
+      'POST /invites/Ab12Cd34/accept',
+      'DELETE /invites/Ab12Cd34',
+    ]);
+    expect(fetch.mock.calls[2]![1]?.body).toBe('{"expiresInDays":null}');
+  });
+
+  it('routes admin and code exchange calls', async () => {
+    const fetch = mockFetch(200, {});
+    const api = createApiClient({ baseUrl: '', fetch });
+    await api.auth.exchange('c1', 'v'.repeat(43));
+    await api.admin.stats();
+    await api.admin.studies({ q: 'react', status: 'archived', cursor: undefined });
+    await api.admin.updateStudy('st1', { status: 'archived' });
+    await api.admin.users({ suspended: true });
+    await api.admin.updateUser('u/1', { suspended: false });
+    expect(fetch.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
+      'POST /auth/mobile/exchange',
+      'GET /admin/stats',
+      'GET /admin/studies?q=react&status=archived',
+      'PATCH /admin/studies/st1',
+      'GET /admin/users?suspended=true',
+      'PATCH /admin/users/u%2F1',
+    ]);
+    expect(fetch.mock.calls[0]![1]?.body).toBe(`{"code":"c1","codeVerifier":"${'v'.repeat(43)}"}`);
+    expect(fetch.mock.calls[5]![1]?.body).toBe('{"suspended":false}');
+  });
+
   it('returns undefined for 204', async () => {
     const api = createApiClient({ baseUrl: '', fetch: mockFetch(204) });
     await expect(api.memberships.remove('m1')).resolves.toBeUndefined();

@@ -4,7 +4,7 @@ import { queryKeys } from '@kkiri/api-client';
 import type { MemberWithStats } from '@kkiri/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/api';
-import { Avatar, Badge, Button, EmptyState } from '@/shared/ui';
+import { Avatar, Badge, Button, EmptyState, toast } from '@/shared/ui';
 
 const rate = (m: MemberWithStats) =>
   m.attendance.total ? `${Math.round((m.attendance.attended / m.attendance.total) * 100)}%` : '-';
@@ -19,6 +19,7 @@ export function MemberList({ studyId, initial }: { studyId: string; initial: Mem
   const decide = useMutation({
     mutationFn: (v: { id: string; status: 'approved' | 'rejected' }) =>
       api.memberships.decide(v.id, { status: v.status }),
+    onSuccess: (_, v) => toast(v.status === 'approved' ? '신청을 승인했어요' : '신청을 거절했어요'),
     onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.members(studyId) }),
   });
 

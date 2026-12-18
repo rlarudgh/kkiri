@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { QueryProvider } from '@/app';
 import { publicEnv } from '@/shared/config';
+import { Toaster } from '@/shared/ui';
 import { SiteFooter, SiteHeader } from '@/widgets/site-header';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@/app/styles/globals.css';
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <SiteHeader />
           <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8">{children}</main>
           <SiteFooter />
+          <Toaster />
         </QueryProvider>
       </body>
     </html>

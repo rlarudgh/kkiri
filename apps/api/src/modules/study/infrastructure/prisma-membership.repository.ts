@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Membership as MembershipRow } from '../../../generated/prisma/client';
-import { PrismaDb } from '../../../shared/infrastructure/prisma-unit-of-work';
+import { DomainError } from '../../../shared/domain/domain-error';
+import { isUniqueViolation, PrismaDb } from '../../../shared/infrastructure/prisma-unit-of-work';
 import { Membership } from '../domain/membership';
 import { MembershipRepository } from '../domain/membership.repository';
 
@@ -43,11 +44,32 @@ export class PrismaMembershipRepository extends MembershipRepository {
     studyId: string,
     message: string | null,
   ): Promise<Membership> {
-    return toMembership(
-      await this.db.client.membership.create({
-        data: { userId, studyId, status: 'pending', appliedMessage: message, decidedAt: null },
-      }),
-    );
+    try {
+      return toMembership(
+        await this.db.client.membership.create({
+          data: { userId, studyId, status: 'pending', appliedMessage: message, decidedAt: null },
+        }),
+      );
+    } catch (e) {
+      // A concurrent apply or invite join created the row first.
+      if (isUniqueViolation(e)) throw new DomainError('ALREADY_APPLIED', '이미 신청했습니다.');
+      throw e;
+    }
+  }
+
+  async createMember(userId: string, studyId: string, now: Date): Promise<Membership> {
+    try {
+      return toMembership(
+        await this.db.client.membership.create({
+          data: { userId, studyId, status: 'approved', appliedMessage: null, decidedAt: now },
+        }),
+      );
+    } catch (e) {
+      // An application raced in (it does not take the study lock); a retry joins from it.
+      if (isUniqueViolation(e))
+        throw new DomainError('REQUEST_IN_PROGRESS', '잠시 후 다시 시도해 주세요.');
+      throw e;
+    }
   }
 
   async save(m: Membership): Promise<Membership> {

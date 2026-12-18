@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { safeNextPath } from '@kkiri/domain';
 import { DomainError } from '../../../shared/domain/domain-error';
 import { ENV, type Env } from '../../../shared/config/env';
-import type { User } from '../domain/user';
+import { assertMayLogIn, type LoginDenial, loginDenial, type User } from '../domain/user';
 import { UserRepository } from '../domain/user.repository';
 import {
   AuthSessionStore,
@@ -18,7 +18,10 @@ const MOBILE_CODE_TTL_SEC = 60;
 const sha256url = (v: string) => createHash('sha256').update(v).digest('base64url');
 
 export type LoginResult =
-  { client: 'web'; token: string; next: string } | { client: 'mobile'; mobileCode: string };
+  | { client: 'web'; token: string; next: string }
+  | { client: 'mobile' | 'admin'; oneTimeCode: string }
+  /** Refusals the callback turns into a redirect instead of an error page. */
+  | { client: LoginClient; denied: LoginDenial };
 
 /** Login, logout and token validation use cases. */
 @Injectable()
@@ -38,8 +41,12 @@ export class AuthService {
     codeChallenge?: string;
     platform?: 'ios' | 'android';
   }): Promise<string> {
-    if (input.client === 'mobile' && !input.codeChallenge) {
-      throw new DomainError('VALIDATION_FAILED', 'code_challenge is required for mobile login');
+    if (input.client === 'admin' && !this.env.ADMIN_ORIGIN) throw new DomainError('NOT_FOUND');
+    if (input.client !== 'web' && !input.codeChallenge) {
+      throw new DomainError(
+        'VALIDATION_FAILED',
+        'code_challenge is required for mobile and admin login',
+      );
     }
     const state = randomBytes(24).toString('base64url');
     const value: OAuthState = {
@@ -67,14 +74,18 @@ export class AuthService {
       displayName: profile.name,
       avatarUrl: profile.avatar_url,
     });
-    if (flow.client === 'mobile') {
-      const token = await this.issueSession(user.id, flow.platform ?? 'ios');
-      return {
-        client: 'mobile',
-        mobileCode: await this.createMobileCode(token, flow.codeChallenge!),
-      };
-    }
-    return { client: 'web', token: await this.issueSession(user.id, 'web'), next: flow.next };
+    const denied = loginDenial(user, flow.client === 'admin');
+    if (denied) return { client: flow.client, denied };
+    // Mobile and admin both get the token through a PKCE-bound one-time code, never in the URL.
+    const platform =
+      flow.client === 'web' ? 'web' : flow.client === 'admin' ? 'admin' : (flow.platform ?? 'ios');
+    const token = await this.issueCheckedSession(user, platform);
+    if (!token) return { client: flow.client, denied: 'ACCOUNT_SUSPENDED' };
+    if (flow.client === 'web') return { client: 'web', token, next: flow.next };
+    return {
+      client: flow.client,
+      oneTimeCode: await this.createMobileCode(token, flow.codeChallenge!),
+    };
   }
 
   /** For mobile: hands the session token over via a 60s one-time code instead of the URL. */
@@ -96,8 +107,11 @@ export class AuthService {
     return stored.token;
   }
 
-  /** Development-only login used by local runs and E2E tests (DEV_LOGIN=true). */
-  async devLogin(username: string): Promise<{ user: User; token: string }> {
+  /**
+   * Development-only login used by local runs and E2E tests (DEV_LOGIN=true).
+   * `asAdmin` issues an admin console session, still only for admins.
+   */
+  async devLogin(username: string, asAdmin = false): Promise<{ user: User; token: string }> {
     if (!this.env.DEV_LOGIN) throw new DomainError('NOT_FOUND');
     const githubId = BigInt(
       Number.parseInt(createHash('sha1').update(username).digest('hex').slice(0, 12), 16),
@@ -108,7 +122,22 @@ export class AuthService {
       displayName: username,
       avatarUrl: `https://github.com/identicons/${username}.png`,
     });
-    return { user, token: await this.issueSession(user.id, 'web') };
+    assertMayLogIn(user, asAdmin);
+    const token = await this.issueCheckedSession(user, asAdmin ? 'admin' : 'web');
+    if (!token) throw new DomainError('ACCOUNT_SUSPENDED', '이용이 정지된 계정입니다.');
+    return { user, token };
+  }
+
+  /**
+   * Issues a session, then re-reads the user: a suspension that landed between the login check
+   * and session creation ran `destroyAll` too early to catch this session, so it is undone here.
+   */
+  private async issueCheckedSession(user: User, platform: SessionPlatform): Promise<string | null> {
+    const token = await this.issueSession(user.id, platform);
+    const current = await this.users.findById(user.id);
+    if (current && !current.suspendedAt) return token;
+    await this.sessions.destroyAll(user.id);
+    return null;
   }
 
   issueSession(userId: string, platform: SessionPlatform): Promise<string> {

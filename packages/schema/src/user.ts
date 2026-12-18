@@ -29,7 +29,12 @@ export const Streak = z.object({
 });
 export type Streak = z.infer<typeof Streak>;
 
+/** Platform-wide role, distinct from a study's owner/member role. */
+export const UserRole = z.enum(['user', 'admin']);
+export type UserRole = z.infer<typeof UserRole>;
+
 export const Me = PublicUser.extend({
+  role: UserRole,
   timezone: z.string(),
   streak: Streak,
   createdAt: IsoDateTime,

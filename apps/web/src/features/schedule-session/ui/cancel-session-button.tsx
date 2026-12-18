@@ -4,14 +4,17 @@ import { queryKeys } from '@kkiri/api-client';
 import type { StudySession } from '@kkiri/schema';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/api';
-import { Button } from '@/shared/ui';
+import { Button, toast } from '@/shared/ui';
 
 export function CancelSessionButton({ session }: { session: StudySession }) {
   const qc = useQueryClient();
   const canceled = session.canceledAt !== null;
   const m = useMutation({
     mutationFn: () => api.sessions.update(session.id, { canceled: !canceled }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.studySessions(session.studyId) }),
+    onSuccess: () => {
+      toast(canceled ? '세션 취소를 철회했어요' : '세션을 취소했어요');
+      return qc.invalidateQueries({ queryKey: queryKeys.studySessions(session.studyId) });
+    },
   });
   return (
     <Button

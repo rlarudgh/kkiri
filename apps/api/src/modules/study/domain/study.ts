@@ -12,6 +12,8 @@ export interface StudyProps {
   capacity: number;
   status: StudyStatus;
   timezone: string;
+  /** Set while an admin keeps the study archived. */
+  hiddenAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -69,7 +71,11 @@ export class Study {
     return patch.slug !== undefined && patch.slug !== this.props.slug;
   }
 
+  /** Owner edit. A study an admin archived keeps its status until an admin restores it. */
   update(patch: StudyPatch): void {
+    if (this.props.hiddenAt && patch.status !== undefined && patch.status !== this.props.status) {
+      throw new DomainError('FORBIDDEN', '운영자가 숨긴 스터디라 상태를 바꿀 수 없습니다.');
+    }
     const mode = patch.mode ?? this.props.mode;
     const region = patch.region !== undefined ? patch.region : this.props.region;
     if (mode !== 'online' && !region) {
@@ -78,5 +84,14 @@ export class Study {
     if (this.changesSlug(patch)) this.previous = this.props.slug;
     const defined = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
     this.props = { ...this.props, ...defined };
+  }
+
+  /** Admin status change: archiving puts the study on hold, any other status lifts it. */
+  moderate(status: StudyStatus, now: Date): void {
+    this.props = {
+      ...this.props,
+      status,
+      hiddenAt: status === 'archived' ? (this.props.hiddenAt ?? now) : null,
+    };
   }
 }

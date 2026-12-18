@@ -10,7 +10,7 @@ paths:
 
 ```
 src/
-  modules/<context>/          identity · study · session
+  modules/<context>/          identity · study · session · admin
     domain/                   엔티티·애그리거트, 값 규칙, repository 포트(abstract class)
     application/              유스케이스 서비스, ports/(외부 의존 포트), DTO 매퍼
     infrastructure/           Prisma repository·query, Redis·BullMQ·HTTP 어댑터
@@ -29,11 +29,14 @@ src/
 
 ## 컨텍스트
 
-| 컨텍스트   | 책임                                                       | 공개 API (`index.ts`)                          |
-| ---------- | ---------------------------------------------------------- | ---------------------------------------------- |
-| `identity` | GitHub 로그인, 서버 세션, 사용자 프로필                    | `AuthService`, `AuthGuard`, 토큰/쿠키 파서     |
-| `study`    | 모집, 신청·승인·탈퇴, 스터디 단위 인가                     | `StudyAccess`, `StudyModule`                   |
-| `session`  | 일정·반복, 체크인, 목표 보드, 실시간 룸, 활동(잔디·스트릭) | `SessionMaintenance`, `SESSION_CORE_PROVIDERS` |
+| 컨텍스트   | 책임                                                       | 공개 API (`index.ts`)                                                     |
+| ---------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `identity` | GitHub 로그인, 서버 세션, 사용자 프로필, 관리자 인가·정지  | `AuthService`, `AuthGuard`, `AdminOnly`, `UserModeration`, 토큰/쿠키 파서 |
+| `study`    | 모집, 신청·승인·탈퇴, 스터디 단위 인가                     | `StudyAccess`, `StudyModeration`, `StudyModule`                           |
+| `session`  | 일정·반복, 체크인, 목표 보드, 실시간 룸, 활동(잔디·스트릭) | `SessionMaintenance`, `SESSION_CORE_PROVIDERS`                            |
+| `admin`    | 관리자 콘솔 읽기 모델(통계·목록)과 `/admin` 엔드포인트     | `AdminModule`(조립 루트 전용)                                             |
+
+`/admin` 컨트롤러는 클래스에 `@AdminOnly()`를 붙인다(관리자 콘솔 세션 + 매 요청 role 확인). 쓰기는 데이터를 가진 컨텍스트의 `*Moderation` 서비스에 위임한다.
 
 다른 컨텍스트는 `index.ts`로만 가져온다(`import { StudyAccess } from '../../study'`). 다른 컨텍스트의 domain·infrastructure를 직접 import하면 린트가 막는다.
 

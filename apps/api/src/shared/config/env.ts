@@ -9,6 +9,11 @@ export const EnvSchema = z
     REDIS_URL: z.string().min(1),
     WEB_ORIGIN: z.url(),
     API_PUBLIC_URL: z.url(),
+    /** Origin of the admin console (apps/admin). Unset disables admin login. */
+    ADMIN_ORIGIN: z
+      .url()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
     COOKIE_DOMAIN: z
       .string()
       .optional()

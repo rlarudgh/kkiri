@@ -5,7 +5,7 @@ import { canCheckIn } from '@kkiri/domain';
 import type { CheckInResult, StudySession } from '@kkiri/schema';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '@/shared/api';
-import { Button, ErrorText } from '@/shared/ui';
+import { Button, ErrorText, toast } from '@/shared/ui';
 
 interface Props {
   session: StudySession;
@@ -16,7 +16,10 @@ interface Props {
 export function CheckInButton({ session, checkedIn, onCheckedIn }: Props) {
   const mutation = useMutation({
     mutationFn: () => api.sessions.checkIn(session.id, { method: 'button' }),
-    onSuccess: onCheckedIn,
+    onSuccess: (r) => {
+      toast(`체크인했어요 · ${r.streak.current}일 연속`);
+      onCheckedIn(r);
+    },
   });
   const open = canCheckIn(
     {

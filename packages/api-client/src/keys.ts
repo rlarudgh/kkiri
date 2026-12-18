@@ -8,6 +8,7 @@ export const queryKeys = {
   studies: (q: Partial<StudyListQuery> = {}) => ['studies', 'list', q] as const,
   study: (slug: string) => ['studies', 'detail', slug] as const,
   members: (studyId: string) => ['studies', studyId, 'members'] as const,
+  invites: (studyId: string) => ['studies', studyId, 'invites'] as const,
   studySessions: (studyId: string) => ['studies', studyId, 'sessions'] as const,
   sessionRoom: (id: string) => ['sessions', id, 'room'] as const,
   goalBoard: (id: string) => ['sessions', id, 'goals'] as const,

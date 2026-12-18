@@ -98,6 +98,8 @@ model User {
   timezone    String   @default("Asia/Seoul")
   aiDefaultProvider AiProvider? // 회고에 쓸 기본 provider (10-ai-retro)
   aiDailyLimit      Int         @default(30) // 사용자가 조정하는 AI 일일 호출 상한 (1..100)
+  role              UserRole    @default(user) // 플랫폼 관리자 여부 (03-auth 관리자 콘솔)
+  suspendedAt       DateTime?   @db.Timestamptz(3) // 관리자가 정지한 시각, 있으면 로그인 불가
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
@@ -123,6 +125,7 @@ model Study {
   capacity    Int         // 2..50
   status      StudyStatus @default(recruiting)
   timezone    String      @default("Asia/Seoul") // 일정 표시 기준
+  hiddenAt    DateTime?   @db.Timestamptz(3)     // 관리자가 보관한 동안 설정, 스터디장은 상태를 바꿀 수 없음
   createdAt   DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
 

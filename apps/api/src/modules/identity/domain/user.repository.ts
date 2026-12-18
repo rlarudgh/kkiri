@@ -1,3 +1,4 @@
+import type { UserRole } from '@kkiri/schema';
 import type { GithubIdentity, ProfilePatch, User } from './user';
 
 export abstract class UserRepository {
@@ -7,4 +8,7 @@ export abstract class UserRepository {
   /** Creates the user if the username is new; never changes an existing one. */
   abstract ensureByUsername(identity: GithubIdentity): Promise<User>;
   abstract updateProfile(id: string, patch: ProfilePatch): Promise<void>;
+  abstract setSuspendedAt(id: string, at: Date | null): Promise<void>;
+  /** Returns false when no user has that username. */
+  abstract setRole(username: string, role: UserRole): Promise<boolean>;
 }

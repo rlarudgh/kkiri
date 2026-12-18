@@ -33,8 +33,4 @@ paths:
 
 ## 스타일
 
-- Tailwind 4, 토큰은 `src/app/styles/globals.css`의 `@theme`. 라이트 전용.
-- 포인트 컬러는 `brand-*` 하나. 주 버튼·진행 상태·강조 숫자에만 쓰고 나머지는 ink/muted/line 회색조.
-- 폰트 Pretendard(`pretendard` 패키지 dynamic subset). 한글 줄바꿈은 `keep-all` 전역 설정.
-- 그라디언트·블러·글로우 그림자·장식 아이콘·영문 eyebrow 라벨을 쓰지 않는다(의도적으로 제거함). 평평한 카드(`border-line`), 작은 radius.
-- 새 원시 컴포넌트는 `shared/ui/primitives.tsx`나 `button.tsx`에 추가하고 `shared/ui/index.ts`로 export. 링크를 버튼처럼 보이게 할 땐 `buttonClass()`를 쓴다(`<a>` 안에 `<button>` 금지).
+- Tailwind 4, 토큰은 `src/app/styles/globals.css`의 `@theme`. 디자인 규칙은 `web-design.md`.
