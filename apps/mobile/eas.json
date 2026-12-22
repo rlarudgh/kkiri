@@ -1,0 +1,27 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development"
+    },
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://staging.kkiri.dev",
+        "EXPO_PUBLIC_API_URL": "https://api.staging.kkiri.dev/v1"
+      }
+    },
+    "production": {
+      "channel": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://kkiri.dev",
+        "EXPO_PUBLIC_API_URL": "https://api.kkiri.dev/v1"
+      }
+    }
+  },
+  "submit": { "production": {} }
+}

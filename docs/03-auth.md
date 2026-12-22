@@ -89,6 +89,14 @@ sequenceDiagram
 - 토큰 저장: `expo-secure-store`(iOS Keychain, Android Keystore). AsyncStorage 사용 금지.
 - 401 응답을 받으면 토큰 삭제 후 로그인 화면으로.
 
+### 웹뷰 셸로 세션 넘기기 (ADR-0006)
+
+1차 앱(웹뷰 셸)은 위 흐름으로 받은 토큰을 저장하지 않고 웹뷰 쿠키로 옮긴다.
+
+- 셸이 웹뷰에 `POST /auth/web-session`을 `?next=`, `Authorization: Bearer <token>`으로 로드한다(`next`는 비밀이 아니라 쿼리로 받는다).
+- API는 Bearer로 온 **앱(`ios`/`android`) 세션**만 받는다(쿠키·웹·관리자 세션은 403). 같은 토큰으로 `kkiri_session` 쿠키를 설정하고 `302 {WEB_ORIGIN}{safeNextPath(next)}`.
+- 브라우저는 교차 사이트 요청에 Authorization 헤더를 붙일 수 없어 CSRF 대상이 아니다. 토큰은 URL에 나타나지 않는다.
+
 ## 관리자 콘솔 로그인 (`apps/admin`)
 
 관리자 콘솔은 사용자용 웹과 분리된 앱이다(ADR-0005). 웹 쪽 공격면을 넓히지 않도록 쿠키를 공유하지 않고, API의 CORS·CSRF 허용 출처(`WEB_ORIGIN`)도 늘리지 않는다.

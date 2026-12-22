@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { QueryProvider } from '@/app';
 import { publicEnv } from '@/shared/config';
@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: { default: 'kkiri · 개발자 모각코', template: '%s' },
   description: '목표를 올리고 서로의 진행을 실시간으로 보며 함께 코딩하는 개발자 스터디 플랫폼',
 };
+
+/** viewport-fit=cover lets the app shell's webview draw under the notch (safe areas apply). */
+export const viewport: Viewport = { viewportFit: 'cover', themeColor: '#ffffff' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

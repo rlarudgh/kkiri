@@ -4,21 +4,24 @@
 
 ## 문서 목록
 
-| 문서                                  | 내용                                                        |
-| ------------------------------------- | ----------------------------------------------------------- |
-| [01-architecture](01-architecture.md) | 시스템 구성, 주요 시퀀스 다이어그램, 기획서 불일치 정리     |
-| [02-monorepo](02-monorepo.md)         | 패키지 경계·의존 방향, Turborepo 파이프라인, 버전 고정, FSD |
-| [03-auth](03-auth.md)                 | GitHub OAuth(웹·앱), 서버 세션, CSRF, 소켓 인증             |
-| [04-data-model](04-data-model.md)     | Prisma 스키마 초안, 인덱스, 반복 일정, 삭제 정책            |
-| [05-api](05-api.md)                   | REST 엔드포인트, 검증, 에러 포맷, 페이지네이션, rate limit  |
-| [06-realtime](06-realtime.md)         | 소켓 이벤트 계약, version·delta sync, presence, 공유 타이머 |
-| [07-web](07-web.md)                   | 라우트별 렌더링·캐시, proxy, Query hydration, SEO           |
-| [08-mobile](08-mobile.md)             | Expo Router 구조, 푸시·딥링크·AppState, EAS                 |
-| [09-jobs](09-jobs.md)                 | BullMQ 큐, 멱등성, 재시도, 푸시 영수증                      |
-| [10-ai-retro](10-ai-retro.md)         | 사용자 개인 키(BYOK) 기반 AI 회고, 스트리밍, 폴백           |
-| [11-quality](11-quality.md)           | 테스트 전략, CI, 성능 측정                                  |
-| [12-infra-ops](12-infra-ops.md)       | 환경, 환경변수, 배포·마이그레이션, 관측성, 보안 체크리스트  |
-| [adr/](adr/)                          | 아키텍처 결정 기록                                          |
+시작은 [개발자 가이드](development.md)(로컬 실행·기능 추가·PR 절차), 진행 상황과 할 일은 [진행 현황과 백로그](project-status.md).
+
+| 문서                                  | 내용                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| [01-architecture](01-architecture.md) | 시스템 구성, 주요 시퀀스 다이어그램, 기획서 불일치 정리                |
+| [02-monorepo](02-monorepo.md)         | 패키지 경계·의존 방향, Turborepo 파이프라인, 버전 고정, FSD            |
+| [03-auth](03-auth.md)                 | GitHub OAuth(웹·앱), 서버 세션, CSRF, 소켓 인증                        |
+| [04-data-model](04-data-model.md)     | Prisma 스키마 초안, 인덱스, 반복 일정, 삭제 정책                       |
+| [05-api](05-api.md)                   | REST 엔드포인트, 검증, 에러 포맷, 페이지네이션, rate limit             |
+| [06-realtime](06-realtime.md)         | 소켓 이벤트 계약, version·delta sync, presence, 공유 타이머            |
+| [07-web](07-web.md)                   | 라우트별 렌더링·캐시, proxy, Query hydration, SEO                      |
+| [08-mobile](08-mobile.md)             | 웹뷰 셸(1차), 네이티브 설계·푸시·딥링크·EAS(2차 참고)                  |
+| [09-jobs](09-jobs.md)                 | BullMQ 큐, 멱등성, 재시도, 푸시 영수증                                 |
+| [10-ai-retro](10-ai-retro.md)         | 사용자 개인 키(BYOK) 기반 AI 회고, 스트리밍, 폴백                      |
+| [11-quality](11-quality.md)           | 테스트 전략, CI, 성능 측정                                             |
+| [12-infra-ops](12-infra-ops.md)       | 환경, 환경변수, 배포·마이그레이션, 관측성, 보안 체크리스트             |
+| [adr/](adr/)                          | 아키텍처 결정 기록                                                     |
+| [research/](research/)                | 검토 기록: [Rust 재작성 성능·용량 추정](research/rust-api-estimate.md) |
 
 ## ADR
 
@@ -29,6 +32,7 @@
 | [0003](adr/0003-ai-byok.md)                  | AI 회고는 사용자 개인 키(BYOK)로 호출 | 채택 |
 | [0004](adr/0004-api-hosting.md)              | API·DB·Redis 호스팅                   | 보류 |
 | [0005](adr/0005-admin-app.md)                | 관리자 콘솔을 별도 앱으로 분리        | 채택 |
+| [0006](adr/0006-webview-app.md)              | 앱 1차는 웹뷰 셸로 시작               | 채택 |
 
 ## 용어집
 
