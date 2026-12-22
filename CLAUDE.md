@@ -23,7 +23,9 @@ pnpm 10 + Turborepo, Node 22(`.nvmrc`). 루트에서 실행.
 
 ```bash
 pnpm dev                                   # API :4000 (tsup watch) + 웹 :3000 + 관리자 콘솔 :3001
-pnpm --filter @kkiri/api dev:worker        # BullMQ 워커 (반복 일정·재검증·정리)
+pnpm dev:api | dev:web | dev:admin        # 앱 하나만
+pnpm dev:worker                            # BullMQ 워커 (반복 일정·재검증·정리)
+pnpm --filter @kkiri/mobile ios            # 웹뷰 앱 셸 개발 빌드 (웹·API를 먼저 띄움, docs/08-mobile.md)
 pnpm lint | pnpm typecheck | pnpm test     # 전체 (turbo)
 pnpm format:check                          # Prettier — CI에서 실패하면 머지 불가
 pnpm --filter @kkiri/web build             # Cache Components 프리렌더 오류는 빌드에서만 드러남
@@ -31,9 +33,10 @@ pnpm --filter @kkiri/web build             # Cache Components 프리렌더 오�
 pnpm --filter @kkiri/domain test           # 패키지 하나
 pnpm --filter @kkiri/api exec vitest run test/sessions.e2e.test.ts -t "check-in"   # 파일/케이스 하나
 
-pnpm --filter @kkiri/api db:migrate        # prisma migrate dev
-pnpm --filter @kkiri/api db:generate       # 클라이언트 생성 → src/generated (gitignore)
-pnpm --filter @kkiri/api build && pnpm --filter @kkiri/api admin:grant <username> [--revoke]   # 관리자 지정
+pnpm db:migrate                            # prisma migrate dev
+pnpm db:generate                           # 클라이언트 생성 → apps/api/src/generated (gitignore)
+pnpm db:deploy                             # prisma migrate deploy
+pnpm admin:grant <username> [--revoke]     # API 빌드 후 관리자 지정 (먼저 한 번 로그인한 사용자)
 ```
 
 API 테스트는 실제 Postgres·Redis(`apps/api/.env`의 `TEST_DATABASE_URL`, `TEST_REDIS_URL`)를 쓴다. 먼저 `docker compose up -d` 또는 로컬 서비스를 띄운다.
@@ -47,6 +50,7 @@ apps/api   NestJS 11 DDD — src/modules/{identity,study,session,admin}/{domain,
            + src/shared, src/worker(BullMQ). Prisma 7 / Postgres, Redis, Socket.IO
 apps/web   Next.js 16 (Cache Components), FSD
 apps/admin Next.js 16 관리자 콘솔(ADR-0005), FSD. 서버에서만 API 호출
+apps/mobile Expo 웹뷰 셸(ADR-0006). 웹을 띄우고 GitHub 로그인만 네이티브 → POST /auth/web-session
 packages/  schema(Zod 계약) · domain(순수 비즈니스 규칙) · realtime(소켓 이벤트 타입)
            api-client(fetch 클라이언트·query key·목표 보드 동기화) · config(tsconfig·ESLint·env 파서)
            ui(디자인 토큰·UI 원시 컴포넌트, 웹·콘솔 공용)

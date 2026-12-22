@@ -1,5 +1,48 @@
 # 08. 모바일 앱 (Expo)
 
+> **1차는 웹뷰 셸이다(ADR-0006).** 아래 "웹뷰 셸" 절이 현재 구현(`apps/mobile`)이고, 그 뒤의 화면·SecureStore·푸시 설계는 2차 이후 네이티브 기능을 붙일 때 참고한다.
+
+## 웹뷰 셸 (`apps/mobile`, 1차)
+
+Expo SDK 58 + `react-native-webview`. 화면은 웹뷰 하나이고 `@kkiri/*` 패키지를 쓰지 않는다.
+
+| 파일                     | 역할                                                                      |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `App.tsx`                | SafeArea, 상태바, 첫 로드까지 스플래시 유지                               |
+| `src/kkiri-web-view.tsx` | 웹뷰, 이동 가로채기, Android 뒤로가기, 오류 화면                          |
+| `src/routing.ts`         | `classify(url)` → `web` / `github-login` / `external` (단위 테스트)       |
+| `src/login.ts`           | 시스템 인증 창 + PKCE + `/auth/mobile/exchange`                           |
+| `src/pkce.ts`            | verifier·S256 challenge (단위 테스트)                                     |
+| `src/config.ts`          | `EXPO_PUBLIC_WEB_ORIGIN`, `EXPO_PUBLIC_API_URL` (기본값은 로컬 개발 서버) |
+
+### 로그인
+
+```
+웹뷰 /login "GitHub로 계속하기" → {API}/auth/github?next=… 이동 시도
+  → 셸이 가로챔(onShouldStartLoadWithRequest → false)
+  → openAuthSessionAsync({API}/auth/github?client=mobile&code_challenge=…, kkiri://auth/callback)
+  → kkiri://auth/callback?code= → POST /auth/mobile/exchange → {token}
+  → 웹뷰 source = POST {API}/auth/web-session?next=… (Authorization: Bearer)
+  → API가 kkiri_session 쿠키 설정 + 302 {WEB_ORIGIN}{next}
+```
+
+- 토큰은 URL에 싣지 않고 셸에 저장하지 않는다. 세션은 웹뷰 쿠키 저장소(영속)에 있다. 만료·로그아웃은 웹이 처리한다.
+- 콜백이 `?error=`면 `/login?error=`로, 사용자가 창을 닫으면 현재 페이지에 머문다.
+
+### 이동 규칙
+
+- `WEB_ORIGIN`과 API 출처: 웹뷰 안. 단 API의 `/auth/github`(`client=mobile` 제외)는 네이티브 로그인.
+- 그 밖의 `http(s)`: `WebBrowser.openBrowserAsync`, 다른 스킴(`mailto:` 등): `Linking.openURL`.
+
+### 로컬 개발
+
+- `pnpm --filter @kkiri/mobile ios`(개발 빌드, Xcode 필요) 또는 `start`. 웹 :3000·API :4000을 먼저 띄운다.
+- iOS 시뮬레이터는 `localhost`가 그대로 된다. Android 에뮬레이터는 `adb reverse tcp:3000 tcp:3000 && adb reverse tcp:4000 tcp:4000`로 `localhost`를 유지해야 쿠키 도메인이 맞는다.
+- `DEV_LOGIN=true`면 웹 `/login`의 개발 로그인으로 GitHub 없이 확인할 수 있다.
+- pnpm 기본 링커(심볼릭 링크)로 Metro 번들이 된다(`expo export` 확인). `node-linker=hoisted`는 필요 없다.
+
+## 네이티브 설계 (2차 이후 참고)
+
 ## 범위
 
 앱은 "참여자가 세션에 들어와 체크인하고 목표를 공유하는" 흐름에 집중한다. 스터디 개설·관리(운영자 기능)와 탐색은 웹으로 보낸다(앱에서는 웹 링크로 연다).

@@ -1,7 +1,13 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalEnv": ["NODE_ENV"],
-  "globalPassThroughEnv": ["DATABASE_URL", "TEST_DATABASE_URL", "TEST_REDIS_URL"],
+  "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "TEST_DATABASE_URL",
+    "TEST_REDIS_URL",
+    "EXPO_PUBLIC_WEB_ORIGIN",
+    "EXPO_PUBLIC_API_URL"
+  ],
   "tasks": {
     "db:generate": {
       "cache": false

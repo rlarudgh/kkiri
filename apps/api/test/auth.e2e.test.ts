@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../src/modules/identity/application/auth.service';
 import { GithubOAuth } from '../src/modules/identity/application/ports/github-oauth';
+import { ENV, type Env } from '../src/shared/config/env';
 import { createTestApp, type TestApp } from './app';
 
 let t: TestApp;
@@ -144,6 +145,62 @@ describe('GitHub OAuth', () => {
       .post('/v1/auth/mobile/exchange')
       .send({ code: code2, codeVerifier: verifier })
       .expect(401);
+  });
+
+  describe('web-session (app shell)', () => {
+    const webOrigin = () => t.app.get<symbol, Env>(ENV).WEB_ORIGIN;
+    const appToken = async (platform: 'ios' | 'android' | 'web' | 'admin' = 'ios') => {
+      const { userId } = await t.login('app-user');
+      return t.app.get(AuthService).issueSession(userId, platform);
+    };
+    const webSession = (token: string, next?: string) =>
+      t
+        .http()
+        .post(
+          `/v1/auth/web-session${next === undefined ? '' : `?next=${encodeURIComponent(next)}`}`,
+        )
+        .set('authorization', `Bearer ${token}`);
+
+    it('turns an app bearer session into the web cookie and redirects to the web origin', async () => {
+      for (const platform of ['ios', 'android'] as const) {
+        const token = await appToken(platform);
+        const res = await webSession(token, '/app/studies').expect(302);
+        const location = new URL(res.headers.location as string);
+        expect(location.origin).toBe(webOrigin());
+        expect(location.pathname).toBe('/app/studies');
+        const cookie = cookieOf(res);
+        expect(cookie).toContain(`kkiri_session=${token}`);
+        expect(cookie).toMatch(/HttpOnly/);
+        await t.http().get('/v1/me').set('cookie', cookie.split(';')[0]!).expect(200);
+      }
+    });
+
+    it('falls back to /app for missing or unsafe next values and rejects oversized ones', async () => {
+      const token = await appToken();
+      for (const next of [undefined, 'https://evil.com', '//evil.com']) {
+        const res = await webSession(token, next).expect(302);
+        expect(res.headers.location).toBe(`${webOrigin()}/app`);
+      }
+      await webSession(token, `/${'a'.repeat(500)}`).expect(400);
+    });
+
+    it('accepts only a live app session sent as bearer', async () => {
+      await t.http().post('/v1/auth/web-session').expect(401);
+      await webSession(await appToken('web')).expect(403);
+      await webSession(await appToken('admin')).expect(403);
+
+      const res = await t.http().post('/v1/auth/dev-login').send({ username: 'cookie-user' });
+      await t
+        .http()
+        .post('/v1/auth/web-session')
+        .set('cookie', cookieOf(res).split(';')[0]!)
+        .set('origin', webOrigin())
+        .expect(403);
+
+      const token = await appToken();
+      await t.http().post('/v1/auth/logout').set('authorization', `Bearer ${token}`).expect(204);
+      await webSession(token).expect(401);
+    });
   });
 
   it('requires a PKCE challenge for mobile', async () => {

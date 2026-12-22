@@ -144,6 +144,22 @@ export class AuthService {
     return this.sessions.create(userId, platform);
   }
 
+  /**
+   * The app shell moves its session into the webview's cookie jar (ADR-0006). Only an app
+   * session presented as a bearer token qualifies; the cookie then carries the same token.
+   */
+  webSession(
+    caller: { via: 'cookie' | 'bearer'; platform: SessionPlatform },
+    bearer: string | undefined,
+    next: string | undefined,
+  ): { token: string; location: string } {
+    const isApp = caller.platform === 'ios' || caller.platform === 'android';
+    if (caller.via !== 'bearer' || !bearer || !isApp) {
+      throw new DomainError('FORBIDDEN', '앱 세션만 웹 세션으로 바꿀 수 있습니다.');
+    }
+    return { token: bearer, location: `${this.env.WEB_ORIGIN}${safeNextPath(next)}` };
+  }
+
   authenticate(token: string): Promise<AuthSession | null> {
     return this.sessions.touch(token);
   }

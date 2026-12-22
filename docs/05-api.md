@@ -109,15 +109,16 @@ Redis 고정 윈도우 카운터(`INCR` + `EXPIRE`)를 Nest 가드로 구현한�
 
 ### Auth
 
-| 메서드 | 경로                    | 권한 | 설명                                                                                        |
-| ------ | ----------------------- | ---- | ------------------------------------------------------------------------------------------- |
-| GET    | `/auth/github`          | 🔓   | `?next=&client=web\|mobile\|admin&code_challenge=` → GitHub                                 |
-| GET    | `/auth/github/callback` | 🔓   | 세션 생성, 웹은 쿠키+302, 앱은 `kkiri://` 302, 콘솔은 `ADMIN_ORIGIN` 302. 거부 시 `?error=` |
-| POST   | `/auth/mobile/exchange` | 🔓   | `{code, codeVerifier}` → `{token}` (앱·콘솔 공용)                                           |
-| POST   | `/auth/logout`          | 🔐   | 현재 세션 삭제 (`?all=true` 전체)                                                           |
-| GET    | `/me`                   | 🔐   | 내 정보, 스트릭, 알림 설정, AI 키 등록 여부                                                 |
-| PATCH  | `/me`                   | 🔐   | `{timezone, displayName}`                                                                   |
-| DELETE | `/me`                   | 🔐   | 탈퇴                                                                                        |
+| 메서드 | 경로                    | 권한 | 설명                                                                                          |
+| ------ | ----------------------- | ---- | --------------------------------------------------------------------------------------------- |
+| GET    | `/auth/github`          | 🔓   | `?next=&client=web\|mobile\|admin&code_challenge=` → GitHub                                   |
+| GET    | `/auth/github/callback` | 🔓   | 세션 생성, 웹은 쿠키+302, 앱은 `kkiri://` 302, 콘솔은 `ADMIN_ORIGIN` 302. 거부 시 `?error=`   |
+| POST   | `/auth/mobile/exchange` | 🔓   | `{code, codeVerifier}` → `{token}` (앱·콘솔 공용)                                             |
+| POST   | `/auth/web-session`     | 🔐   | 앱 세션(Bearer, ios·android)을 웹뷰 쿠키로 설정 `?next=` → 302 `WEB_ORIGIN`+`next` (ADR-0006) |
+| POST   | `/auth/logout`          | 🔐   | 현재 세션 삭제 (`?all=true` 전체)                                                             |
+| GET    | `/me`                   | 🔐   | 내 정보, 스트릭, 알림 설정, AI 키 등록 여부                                                   |
+| PATCH  | `/me`                   | 🔐   | `{timezone, displayName}`                                                                     |
+| DELETE | `/me`                   | 🔐   | 탈퇴                                                                                          |
 
 ### Users
 
